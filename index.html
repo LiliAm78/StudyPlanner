@@ -2397,6 +2397,58 @@
       // Initial render
       render();
     })();
+
+    // データをJSONファイルとして書き出す機能
+function exportData() {
+  const data = {
+    goals: JSON.parse(localStorage.getItem('goals') || '[]'),
+    tasks: JSON.parse(localStorage.getItem('tasks') || '[]')
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'study_planner_backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// JSONファイルを読み込んで復元する機能
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.goals && data.tasks) {
+        if(confirm("現在のデータは上書きされます。復元しますか？")) {
+          localStorage.setItem('goals', JSON.stringify(data.goals));
+          localStorage.setItem('tasks', JSON.stringify(data.tasks));
+          alert("データの復元が完了しました。ページを再読み込みします。");
+          location.reload();
+        }
+      } else {
+        alert("対応していないファイル形式です。");
+      }
+    } catch (err) {
+      alert("ファイルの読み込みに失敗しました。");
+    }
+  };
+  reader.readAsText(file);
+}
   </script>
+  <div style="margin: 20px; padding: 20px; border-top: 1px solid #ddd;">
+  <h3 style="font-size: 16px; margin-bottom: 10px;">データバックアップ</h3>
+  <button onclick="exportData()" style="padding: 10px 15px; background: #333; color: white; border: none; border-radius: 8px; margin-right: 10px;">
+    データを書き出す (保存)
+  </button>
+  
+  <label style="padding: 10px 15px; background: #eee; color: #333; border: 1px solid #ccc; border-radius: 8px; cursor: pointer;">
+    データを復元する
+    <input type="file" accept=".json" onchange="importData(event)" style="display: none;">
+  </label>
+</div>
 </body>
 </html>
