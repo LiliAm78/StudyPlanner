@@ -1251,14 +1251,13 @@
     <button type="button" id="toastUndoBtn" class="toast-undo" style="display:none;">元に戻す</button>
   </div>
 
-    <div style="margin: 20px; padding: 20px; border-top: 1px solid #ddd;">
-  <h3 style="font-size: 16px; margin-bottom: 10px;">データバックアップ</h3>
-  <button onclick="exportData()" style="padding: 10px 15px; background: #333; color: white; border: none; border-radius: 8px; margin-right: 10px;">
-    データを書き出す (保存)
+<div style="position: fixed; bottom: 1.5rem; left: 1.5rem; z-index: 50; display: flex; gap: 0.5rem;">
+  <button onclick="exportData()" style="padding: 0.5em 0.8em; font-size: 0.8rem; background: #f3f4f6; color: #9ca3af; border: none; border-radius: 0.4em; cursor: pointer;">
+    データ保存
   </button>
   
-  <label style="padding: 10px 15px; background: #eee; color: #333; border: 1px solid #ccc; border-radius: 8px; cursor: pointer;">
-    データを復元する
+  <label style="padding: 0.5em 0.8em; font-size: 0.8rem; background: #f3f4f6; color: #9ca3af; border: none; border-radius: 0.4em; cursor: pointer;">
+    復元
     <input type="file" accept=".json" onchange="importData(event)" style="display: none;">
   </label>
 </div>
