@@ -2411,21 +2411,45 @@
     })();
 
     // データをJSONファイルとして書き出す機能
+// 【修正版】すべてのデータを確実に書き出す
 function exportData() {
-  const data = {
-    goals: JSON.parse(localStorage.getItem('goals') || '[]'),
-    tasks: JSON.parse(localStorage.getItem('tasks') || '[]')
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const data = {};
+  // localStorageの中身をすべて取得
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    try {
+      // JSONとして保存されているものはそのまま、それ以外は文字として取得
+      data[key] = JSON.parse(localStorage.getItem(key));
+    } catch (e) {
+      data[key] = localStorage.getItem(key);
+    }
+  }
+
+  const jsonString = JSON.stringify(data, null, 2);
+  const fileName = 'study_planner_backup.json';
+
+  // iPadの共有メニューで「ファイルに保存」を呼び出す
+  if (navigator.share) {
+    const file = new File([jsonString], fileName, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({
+        files: [file],
+        title: '勉強計画バックアップ',
+      }).catch(err => console.log('共有キャンセル', err));
+      return;
+    }
+  }
+
+  // 共有メニューが使えない環境用
+  const blob = new Blob([jsonString], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'study_planner_backup.json';
+  a.download = fileName;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-// JSONファイルを読み込んで復元する機能
 function importData(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -2434,15 +2458,21 @@ function importData(event) {
   reader.onload = (e) => {
     try {
       const data = JSON.parse(e.target.result);
-      if (data.goals && data.tasks) {
-        if(confirm("現在のデータは上書きされます。復元しますか？")) {
-          localStorage.setItem('goals', JSON.stringify(data.goals));
-          localStorage.setItem('tasks', JSON.stringify(data.tasks));
-          alert("データの復元が完了しました。ページを再読み込みします。");
-          location.reload();
+      // 中身が空でないかざっくりチェック
+      if (Object.keys(data).length === 0) {
+        alert("バックアップファイルにデータが入っていません。");
+        return;
+      }
+
+      if (confirm("現在のデータは上書きされます。復元しますか？")) {
+        // localStorageを一度きれいにしてから全復元
+        localStorage.clear();
+        for (const key in data) {
+          const value = typeof data[key] === 'object' ? JSON.stringify(data[key]) : data[key];
+          localStorage.setItem(key, value);
         }
-      } else {
-        alert("対応していないファイル形式です。");
+        alert("データの復元が完了しました。ページを再読み込みします。");
+        location.reload();
       }
     } catch (err) {
       alert("ファイルの読み込みに失敗しました。");
