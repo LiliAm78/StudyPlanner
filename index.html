@@ -1,2485 +1,835 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="計画">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>計画</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Study Planner</title>
   <style>
     :root {
-      --bg: #f6f6f4;
-      --surface: #ffffff;
-      --surface-subtle: #f1f1ee;
-      --border: #e5e5e0;
-      --border-strong: #d1d1ca;
-      --text: #222220;
-      --text-muted: #686862;
-      --text-light: #9a9a92;
-      --accent: #2c2c29;
-      --accent-hover: #3f3f3b;
-      --danger: #c84b4b;
-      --danger-bg: #fdf2f2;
-      --carry-bg: #fef6e7;
-      --carry-text: #9c6216;
-      --carry-border: #f3dfb8;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.08);
-      --radius: 16px;
-      --radius-sm: 12px;
-      --radius-xs: 8px;
+      /* Colors */
+      --bg-app: #f9f9f9;
+      --bg-sidebar: #f3f3f3;
+      --bg-surface: #ffffff;
+      --bg-hover: #e5e5ea;
+      --border: #d1d1d6;
+      --border-light: #e5e5ea;
+      --text-main: #1c1c1e;
+      --text-muted: #8e8e93;
+      --accent: #2c2c2e;
+      --accent-light: #3a3a3c;
+      --danger: #ff3b30;
+      
+      /* Sizing */
+      --sidebar-width: 18rem;
+      --header-height: 3.5rem;
+      --radius-lg: 1rem;
+      --radius-md: 0.75rem;
+      --radius-sm: 0.5rem;
+      --spacing-xs: 0.25rem;
+      --spacing-sm: 0.5rem;
+      --spacing-md: 1rem;
+      --spacing-lg: 1.5rem;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    
+    body { background-color: var(--bg-app); color: var(--text-main); overflow: hidden; font-size: 16px; }
+    
+    button { background: none; border: none; cursor: pointer; color: inherit; font: inherit; outline: none; }
+    input, select { font: inherit; outline: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem; background: var(--bg-surface); }
+    input:focus, select:focus { border-color: var(--accent); }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      line-height: 1.5;
-      min-height: 100%;
-    }
+    /* SVG Icons */
+    .icon { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    
+    /* Layout */
+    .app-container { display: flex; height: 100vh; width: 100vw; }
+    
+    /* Sidebar */
+    .sidebar { width: var(--sidebar-width); background-color: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; transition: transform 0.3s ease, width 0.3s ease; flex-shrink: 0; z-index: 10; }
+    .sidebar.collapsed { width: 0; transform: translateX(-100%); border-right: none; overflow: hidden; }
+    
+    .sidebar-header { height: var(--header-height); display: flex; align-items: center; padding: 0 var(--spacing-md); font-weight: bold; font-size: 1.25rem; border-bottom: 1px solid var(--border-light); }
+    
+    .sidebar-content { flex: 1; overflow-y: auto; padding: var(--spacing-md) 0; display: flex; flex-direction: column; gap: var(--spacing-md); }
+    
+    .nav-menu { display: flex; flex-direction: column; gap: var(--spacing-xs); padding: 0 var(--spacing-sm); }
+    .nav-item { display: flex; align-items: center; gap: var(--spacing-sm); padding: 0.6rem var(--spacing-sm); border-radius: var(--radius-sm); font-weight: 500; color: var(--text-main); text-decoration: none; transition: background 0.2s; }
+    .nav-item:hover { background-color: var(--bg-hover); }
+    .nav-item.active { background-color: var(--border-light); font-weight: 600; }
+    
+    .section-title { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; padding: 0 var(--spacing-md); margin-bottom: var(--spacing-xs); display: flex; justify-content: space-between; align-items: center; }
+    .add-btn { color: var(--text-muted); padding: 0.2rem; border-radius: var(--radius-sm); transition: background 0.2s; display: flex; align-items: center; }
+    .add-btn:hover { background-color: var(--bg-hover); color: var(--text-main); }
+    
+    .folder-item { margin-bottom: var(--spacing-xs); }
+    .folder-header { display: flex; align-items: center; gap: var(--spacing-sm); padding: 0.4rem var(--spacing-md); cursor: pointer; transition: background 0.2s; font-weight: 500; font-size: 0.95rem; }
+    .folder-header:hover { background-color: var(--bg-hover); }
+    .goal-list { display: flex; flex-direction: column; padding-left: 2.2rem; display: none; }
+    .folder-item.expanded .goal-list { display: flex; }
+    .folder-item.expanded .folder-icon-chevron { transform: rotate(90deg); }
+    
+    .goal-item { padding: 0.4rem var(--spacing-sm); font-size: 0.9rem; color: var(--text-main); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: var(--spacing-xs); margin-right: var(--spacing-sm); transition: background 0.2s; }
+    .goal-item:hover { background-color: var(--bg-hover); }
+    .goal-color-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background-color: var(--accent); }
+    
+    .sidebar-footer { padding: var(--spacing-md); border-top: 1px solid var(--border-light); display: flex; flex-direction: column; gap: var(--spacing-sm); }
+    .footer-btn { display: flex; align-items: center; justify-content: center; gap: var(--spacing-sm); padding: 0.6rem; background-color: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 500; transition: background 0.2s; }
+    .footer-btn:hover { background-color: var(--bg-hover); }
 
-    button, input, select {
-      font-family: inherit;
-      font-size: 16px;
-      color: var(--text);
-    }
-
-    button {
-      cursor: pointer;
-      background: none;
-      border: none;
-      padding: 0;
-      touch-action: manipulation;
-    }
-
-    /* Header */
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .header-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .brand-date {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-
-    .brand-title {
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin: 0;
-    }
-
-    .today-label {
-      font-size: 14px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .tab-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--surface-subtle);
-      padding: 4px;
-      border-radius: 14px;
-      min-width: 240px;
-      border: 1px solid var(--border);
-    }
-
-    .tab-btn {
-      min-height: 44px;
-      padding: 0 20px;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .tab-btn.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .tab-badge {
-      font-size: 12px;
-      font-weight: 700;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--accent);
-      color: #fff;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Main Container */
-    .main {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 20px 16px 100px;
-    }
-
-    .view {
-      display: none;
-    }
-
-    .view.active {
-      display: block;
-    }
+    /* Main Content Area */
+    .main-area { flex: 1; display: flex; flex-direction: column; background-color: var(--bg-app); overflow: hidden; position: relative; }
+    
+    .main-header { height: var(--header-height); background-color: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 var(--spacing-md); gap: var(--spacing-md); flex-shrink: 0; }
+    .toggle-sidebar-btn { padding: 0.4rem; border-radius: var(--radius-sm); transition: background 0.2s; }
+    .toggle-sidebar-btn:hover { background-color: var(--bg-hover); }
+    .header-title { font-size: 1.2rem; font-weight: 600; flex: 1; }
+    
+    .view-container { flex: 1; overflow: hidden; display: none; }
+    .view-container.active { display: flex; }
 
     /* Today View */
-    .today-wrap {
-      max-width: 760px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .filter-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      scrollbar-width: none;
-    }
-    .filter-row::-webkit-scrollbar { display: none; }
-
-    .filter-chip {
-      flex-shrink: 0;
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: all 0.15s ease;
-    }
-
-    .filter-chip.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .filter-chip .days-pill {
-      font-size: 12px;
-      font-weight: 500;
-      opacity: 0.8;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .color-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
-
-    .goal-group {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .goal-group-header {
-      padding: 14px 18px;
-      background: #fafaf8;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .goal-group-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 16px;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .days-badge {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      background: var(--surface-subtle);
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .days-badge.overdue {
-      background: var(--danger-bg);
-      color: var(--danger);
-    }
-
-    .task-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .task-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      transition: background 0.12s ease;
-    }
-    .task-row:last-child { border-bottom: none; }
-    .task-row:hover { background: #fcfcfb; }
-
-    .check-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
-      border: 2px solid var(--border-strong);
-      background: var(--surface);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      color: transparent;
-      transition: all 0.15s ease;
-    }
-
-    .check-btn:hover {
-      border-color: var(--accent);
-    }
-
-    .check-btn.checked {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .task-body {
-      flex: 1;
-      min-width: 0;
-      cursor: pointer;
-    }
-
-    .task-title {
-      font-size: 17px;
-      font-weight: 500;
-      margin: 0;
-      word-break: break-word;
-    }
-
-    .task-title.done {
-      text-decoration: line-through;
-      color: var(--text-light);
-    }
-
-    .task-meta {
-      margin-top: 4px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .carry-badge {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--carry-text);
-      background: var(--carry-bg);
-      border: 1px solid var(--carry-border);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .meta-text {
-      font-size: 12px;
-      color: var(--text-light);
-    }
-
-    .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-light);
-      flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .icon-btn:hover {
-      background: var(--surface-subtle);
-      color: var(--text);
-    }
-
-    .icon-btn.danger:hover {
-      background: var(--danger-bg);
-      color: var(--danger);
-    }
-
-    .empty-state {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 48px 20px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 17px;
-    }
-
-    .completed-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 42px;
-      padding: 0 12px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-    .completed-toggle:hover {
-      background: var(--surface-subtle);
-      color: var(--text);
-    }
-
-    /* Floating + button on Today tab */
-    .fab {
-      position: fixed;
-      right: 24px;
-      bottom: 24px;
-      width: 58px;
-      height: 58px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: #fff;
-      box-shadow: var(--shadow-md);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 25;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .fab:hover { background: var(--accent-hover); }
-    .fab:active { transform: scale(0.95); }
-
-    /* Calendar View */
-    .cal-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .goal-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: stretch;
-    }
-
-    .goal-card {
-      position: relative;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px 44px 12px 14px;
-      min-width: 190px;
-      max-width: 280px;
-      flex: 1 1 200px;
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .goal-card:hover {
-      border-color: var(--border-strong);
-    }
-
-    .goal-card.selected {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(44, 44, 41, 0.12);
-      background: #fcfcfa;
-    }
-
-    .goal-card-top {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-
-    .goal-card-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .goal-card-sub {
-      font-size: 13px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 10px;
-    }
-
-    .goal-edit-btn {
-      position: absolute;
-      top: 8px;
-      right: 6px;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-light);
-    }
-    .goal-edit-btn:hover {
-      background: var(--surface-subtle);
-      color: var(--text);
-    }
-
-    .add-goal-card {
-      min-height: 68px;
-      padding: 0 18px;
-      border-radius: var(--radius-sm);
-      border: 1.5px dashed var(--border-strong);
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 15px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      flex: 0 0 auto;
-    }
-    .add-goal-card:hover {
-      background: var(--surface);
-      color: var(--text);
-      border-color: var(--text-muted);
-    }
-
-    /* Selection Banner */
-    .selection-banner {
-      background: var(--accent);
-      color: #fff;
-      border-radius: var(--radius-sm);
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .selection-text {
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    .selection-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .banner-btn {
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-    }
-    .banner-btn:hover {
-      background: rgba(255, 255, 255, 0.26);
-    }
-    .banner-btn.outline {
-      background: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-    }
-
-    /* Bulk Weekday Panel (collapsible) */
-    .bulk-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .bulk-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 12px;
-    }
-
-    .weekday-group {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .weekday-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .weekday-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    /* Calendar Card */
-    .calendar-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .calendar-nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      gap: 10px;
-    }
-
-    .cal-month-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .cal-nav-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text);
-    }
-    .cal-nav-btn:hover { background: var(--surface-subtle); }
-
-    .cal-month-title {
-      font-size: 19px;
-      font-weight: 700;
-      min-width: 126px;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-      margin: 0;
-    }
-
-    .cal-today-btn {
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .cal-today-btn:hover { background: var(--surface-subtle); }
-
-    .cal-weekdays {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      background: #fafaf8;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .cal-weekday {
-      text-align: center;
-      padding: 10px 4px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-    .cal-weekday.sat { color: #3b6ea5; }
-    .cal-weekday.sun { color: #b84a4a; }
-
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-    }
-
-    .cal-cell {
-      min-height: 98px;
-      padding: 6px;
-      border-right: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      cursor: pointer;
-      background: var(--surface);
-      transition: background 0.15s ease, box-shadow 0.15s ease;
-      overflow: hidden;
-    }
-    .cal-cell:nth-child(7n) { border-right: none; }
-    .cal-cell:hover { background: #fafaf8; }
-    .cal-cell.other-month { background: #f8f8f5; color: var(--text-light); }
-    .cal-cell.selected-day {
-      background: #f5f5f0;
-      box-shadow: inset 0 0 0 2px var(--accent);
-    }
-    .cal-cell.pulse {
-      animation: cellPulse 0.35s ease;
-    }
-
-    @keyframes cellPulse {
-      0% { background: #e8e8df; }
-      100% { background: var(--surface); }
-    }
-
-    .cal-cell-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .cal-day-num {
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cal-day-num.sat { color: #3b6ea5; }
-    .cal-day-num.sun { color: #b84a4a; }
-    .cal-day-num.today {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .cal-goal-flag {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 5px;
-      background: #fdf2f2;
-      color: var(--danger);
-      white-space: nowrap;
-    }
-
-    .cal-chips {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      overflow: hidden;
-    }
-
-    .cal-chip {
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.3;
-      padding: 2px 5px;
-      border-radius: 5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .cal-chip.done {
-      background: var(--surface-subtle) !important;
-      color: var(--text-light) !important;
-      text-decoration: line-through;
-    }
-
-    .cal-more {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      padding-left: 2px;
-    }
-
-    /* Selected Day Detail Panel */
-    .day-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .day-panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .day-panel-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .quick-add-form {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .input {
-      min-height: 44px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      font-size: 16px;
-      width: 100%;
-    }
-    .input:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(44, 44, 41, 0.12);
-    }
-
-    .btn {
-      min-height: 44px;
-      padding: 0 18px;
-      border-radius: var(--radius-sm);
-      font-size: 15px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s ease;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn-primary:hover { background: var(--accent-hover); }
-
-    .btn-secondary {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-    }
-    .btn-secondary:hover { background: var(--surface-subtle); }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-    }
-    .btn-danger:hover { background: #b13d3d; }
-
-    .btn-danger-ghost {
-      color: var(--danger);
-      background: transparent;
-      border: 1px solid #f0c9c9;
-    }
-    .btn-danger-ghost:hover { background: var(--danger-bg); }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(24, 24, 22, 0.42);
-      backdrop-filter: blur(2px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-
-    .modal-card {
-      background: var(--surface);
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      width: 100%;
-      max-width: 480px;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: var(--shadow-md);
-    }
-
-    .modal-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .modal-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .modal-body {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .field label {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .field-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .color-picker {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .color-swatch {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
-      border: 2px solid transparent;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      transition: transform 0.12s ease;
-    }
-    .color-swatch.active {
-      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
-      transform: scale(1.05);
-    }
-
-    .optional-box {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .check-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .check-label input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-      accent-color: var(--accent);
-    }
-
-    .calc-preview {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-      margin: 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .modal-footer {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 10px;
-      padding-top: 6px;
-    }
-
-    .modal-footer.spread {
-      justify-content: space-between;
-    }
-
-    .error-msg {
-      font-size: 14px;
-      color: var(--danger);
-      font-weight: 600;
-      margin: 0;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%);
-      background: var(--accent);
-      color: #fff;
-      padding: 12px 18px;
-      border-radius: 14px;
-      box-shadow: var(--shadow-md);
-      display: none;
-      align-items: center;
-      gap: 14px;
-      z-index: 80;
-      max-width: calc(100% - 32px);
-      font-size: 14px;
-      font-weight: 500;
-    }
-    .toast.show { display: flex; }
-
-    .toast-undo {
-      color: #fff;
-      font-weight: 700;
-      font-size: 14px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.18);
-      white-space: nowrap;
-    }
-    .toast-undo:hover { background: rgba(255, 255, 255, 0.28); }
-
-    @media (max-width: 640px) {
-      .header-inner { justify-content: center; }
-      .tab-bar { width: 100%; }
-      .cal-cell { min-height: 76px; padding: 4px; }
-      .cal-chip { font-size: 10px; }
-      .field-row { grid-template-columns: 1fr 1fr; }
-    }
+    .today-view { flex-direction: column; overflow-y: auto; padding: var(--spacing-lg) var(--spacing-md); align-items: center; }
+    .today-content { width: 100%; max-width: 48rem; display: flex; flex-direction: column; gap: var(--spacing-lg); }
+    
+    .quick-add-bar { display: flex; gap: var(--spacing-sm); background: var(--bg-surface); padding: var(--spacing-sm); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .quick-add-bar input { flex: 1; border: none; background: transparent; font-size: 1rem; padding: 0.5rem; }
+    .quick-add-bar button { background: var(--accent); color: white; padding: 0 1.2rem; border-radius: var(--radius-md); font-weight: 600; }
+    .quick-add-bar button:hover { background: var(--accent-light); }
+
+    .task-group { background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px solid var(--border); overflow: hidden; }
+    .task-group-header { padding: var(--spacing-md); background: #fafafa; border-bottom: 1px solid var(--border-light); font-weight: 600; display: flex; align-items: center; gap: var(--spacing-sm); }
+    
+    .task-list { display: flex; flex-direction: column; }
+    .task-item { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-md); border-bottom: 1px solid var(--border-light); transition: background 0.2s; }
+    .task-item:last-child { border-bottom: none; }
+    .task-item:hover { background-color: #fafafa; }
+    
+    .task-checkbox { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: transparent; transition: all 0.2s; flex-shrink: 0; }
+    .task-item.completed .task-checkbox { background-color: var(--accent); border-color: var(--accent); color: white; }
+    .task-title { flex: 1; font-size: 1rem; }
+    .task-item.completed .task-title { text-decoration: line-through; color: var(--text-muted); }
+    .task-meta { font-size: 0.8rem; color: var(--danger); font-weight: 500; background: #fff0f0; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); }
+    
+    .delete-task-btn { color: var(--text-muted); opacity: 0.5; transition: opacity 0.2s; padding: 0.4rem; border-radius: var(--radius-sm); }
+    .delete-task-btn:hover { opacity: 1; background: #fee; color: var(--danger); }
+
+    /* Calendar Split View */
+    .calendar-view { flex-direction: row; width: 100%; height: 100%; }
+    
+    .cal-main { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background-color: var(--bg-surface); border-right: 1px solid var(--border); }
+    .cal-header { display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-md); border-bottom: 1px solid var(--border-light); }
+    .cal-month-nav { display: flex; align-items: center; gap: var(--spacing-md); font-size: 1.25rem; font-weight: bold; }
+    .cal-nav-btn { padding: 0.4rem; border-radius: var(--radius-sm); background: var(--bg-sidebar); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+    .cal-nav-btn:hover { background: var(--bg-hover); }
+    
+    .cal-grid-header { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--border-light); }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: minmax(6rem, auto); flex: 1; }
+    .cal-cell { border-right: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); padding: var(--spacing-xs); display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: background 0.2s; }
+    .cal-cell:hover { background-color: #fafafa; }
+    .cal-cell.other-month { background-color: #fcfcfc; color: var(--text-muted); }
+    .cal-cell.selected { background-color: #f0f0f5; box-shadow: inset 0 0 0 2px var(--accent); }
+    .cal-cell-date { font-size: 0.9rem; font-weight: 500; margin-bottom: 0.2rem; padding: 0.2rem; width: 1.8rem; height: 1.8rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+    .cal-cell-date.today { background-color: var(--accent); color: white; }
+    
+    .cal-chip { font-size: 0.7rem; padding: 0.2rem 0.4rem; border-radius: 4px; background: var(--border-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .cal-chip.done { text-decoration: line-through; opacity: 0.6; }
+
+    /* Side Panel (Right) */
+    .side-panel { width: 22rem; background-color: var(--bg-app); display: flex; flex-direction: column; flex-shrink: 0; }
+    .side-panel-header { padding: var(--spacing-md); border-bottom: 1px solid var(--border); font-size: 1.1rem; font-weight: 600; background: var(--bg-surface); }
+    .side-panel-content { flex: 1; overflow-y: auto; padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-md); }
+    
+    .panel-section { background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-sm); }
+    .panel-section h3 { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: var(--spacing-xs); }
+    
+    .add-task-form { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+    .add-task-form select, .add-task-form input { width: 100%; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    .add-task-form button { background: var(--accent); color: white; padding: 0.75rem; border-radius: var(--radius-sm); font-weight: 600; width: 100%; }
+    .add-task-form button:hover { background: var(--accent-light); }
+
+    /* Modals */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(2px); }
+    .modal-overlay.active { display: flex; }
+    .modal-card { background: var(--bg-surface); width: 100%; max-width: 24rem; border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
+    .modal-header { padding: var(--spacing-md) var(--spacing-lg); border-bottom: 1px solid var(--border-light); font-size: 1.1rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: var(--spacing-lg); display: flex; flex-direction: column; gap: var(--spacing-md); }
+    .modal-body label { font-size: 0.9rem; font-weight: 500; color: var(--text-main); margin-bottom: 0.2rem; display: block; }
+    .modal-footer { padding: var(--spacing-md) var(--spacing-lg); border-top: 1px solid var(--border-light); display: flex; justify-content: flex-end; gap: var(--spacing-sm); background: #fafafa; }
+    
+    .btn-cancel { padding: 0.6rem 1.2rem; border-radius: var(--radius-sm); font-weight: 600; color: var(--text-main); border: 1px solid var(--border); background: white; }
+    .btn-primary { padding: 0.6rem 1.2rem; border-radius: var(--radius-sm); font-weight: 600; color: white; background: var(--accent); }
+
+    /* Utilities */
+    .empty-state { text-align: center; color: var(--text-muted); padding: var(--spacing-lg) 0; font-size: 0.95rem; }
   </style>
 </head>
 <body>
-  <!-- Header -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand-date">
-        <h1 class="brand-title">計画</h1>
-        <span id="headerToday" class="today-label"></span>
-      </div>
-      <nav class="tab-bar" aria-label="画面切り替え">
-        <button type="button" class="tab-btn active" data-tab="today" id="tabToday">
-          <span>今日</span>
-          <span id="todayBadge" class="tab-badge" style="display:none;">0</span>
-        </button>
-        <button type="button" class="tab-btn" data-tab="calendar" id="tabCalendar">
-          <span>カレンダー</span>
-        </button>
+
+<div class="app-container">
+  
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      StudyPlan
+    </div>
+    
+    <div class="sidebar-content">
+      <nav class="nav-menu">
+        <a href="#" class="nav-item active" data-target="viewToday">
+          <svg class="icon"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          今日
+        </a>
+        <a href="#" class="nav-item" data-target="viewCalendar">
+          <svg class="icon"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          カレンダー
+        </a>
       </nav>
-    </div>
-  </header>
-
-  <main class="main">
-    <!-- Today View -->
-    <section id="viewToday" class="view active">
-      <div class="today-wrap">
-        <div id="todayFilters" class="filter-row"></div>
-        <div id="todayContent"></div>
-        <div id="completedSection" style="display:none;">
-          <button type="button" id="toggleCompletedBtn" class="completed-toggle"></button>
-          <div id="completedList" class="goal-group" style="display:none; margin-top:8px;"></div>
+      
+      <div>
+        <div class="section-title">
+          フォルダ
+          <button class="add-btn" onclick="openModal('folderModal')" title="フォルダを追加">
+            <svg class="icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </button>
+        </div>
+        <div id="folderList">
+          <!-- Folders injected via JS -->
         </div>
       </div>
-      <button type="button" id="fabAdd" class="fab" aria-label="今日のタスクを追加">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+
+      <div>
+        <div class="section-title">
+          目標
+          <button class="add-btn" onclick="openModal('goalModal')" title="目標を追加">
+            <svg class="icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </button>
+        </div>
+        <div id="uncategorizedGoals" class="nav-menu">
+          <!-- Uncategorized goals injected via JS -->
+        </div>
+      </div>
+    </div>
+    
+    <div class="sidebar-footer">
+      <button class="footer-btn" onclick="exportData()">
+        <svg class="icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        データ保存
       </button>
-    </section>
+      <label class="footer-btn" style="cursor: pointer;">
+        <svg class="icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        復元
+        <input type="file" accept=".json" onchange="importData(event)" style="display: none;">
+      </label>
+    </div>
+  </aside>
 
-    <!-- Calendar View -->
-    <section id="viewCalendar" class="view">
-      <div class="cal-wrap">
-        <div id="goalBar" class="goal-bar"></div>
+  <!-- Main Area -->
+  <main class="main-area">
+    <header class="main-header">
+      <button class="toggle-sidebar-btn" id="toggleSidebar" title="サイドバーを開閉">
+        <svg class="icon"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+      <div class="header-title" id="headerTitle">今日</div>
+    </header>
 
-        <div id="selectionBanner" class="selection-banner" style="display:none;">
-          <span id="selectionText" class="selection-text"></span>
-          <div class="selection-actions">
-            <button type="button" id="toggleBulkBtn" class="banner-btn">曜日でまとめる</button>
-            <button type="button" id="clearSelectionBtn" class="banner-btn outline">選択解除</button>
-          </div>
-        </div>
+    <!-- View: Today -->
+    <div class="view-container active today-view" id="viewToday">
+      <div class="today-content">
+        
+        <!-- Standalone Quick Add -->
+        <form class="quick-add-bar" onsubmit="addStandaloneTaskToday(event)">
+          <input type="text" id="quickTaskInput" placeholder="単発タスクを追加..." required>
+          <button type="submit">追加</button>
+        </form>
 
-        <div id="bulkPanel" class="bulk-panel" style="display:none;">
-          <div class="field">
-            <label>曜日を選択</label>
-            <div id="bulkWeekdays" class="weekday-group"></div>
-          </div>
-          <div class="bulk-row">
-            <div class="field" style="flex:1; min-width:150px;">
-              <label for="bulkStart">開始日</label>
-              <input type="date" id="bulkStart" class="input" />
-            </div>
-            <div class="field" style="flex:1; min-width:150px;">
-              <label for="bulkEnd">終了日</label>
-              <input type="date" id="bulkEnd" class="input" />
-            </div>
-            <button type="button" id="applyBulkBtn" class="btn btn-primary">まとめて追加</button>
-          </div>
-        </div>
-
-        <div class="calendar-card">
-          <div class="calendar-nav">
-            <div class="cal-month-group">
-              <button type="button" id="prevMonthBtn" class="cal-nav-btn" aria-label="前の月">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-              </button>
-              <h2 id="calMonthTitle" class="cal-month-title"></h2>
-              <button type="button" id="nextMonthBtn" class="cal-nav-btn" aria-label="次の月">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-              </button>
-            </div>
-            <button type="button" id="calTodayBtn" class="cal-today-btn">今日</button>
-          </div>
-
-          <div class="cal-weekdays">
-            <div class="cal-weekday">月</div>
-            <div class="cal-weekday">火</div>
-            <div class="cal-weekday">水</div>
-            <div class="cal-weekday">木</div>
-            <div class="cal-weekday">金</div>
-            <div class="cal-weekday sat">土</div>
-            <div class="cal-weekday sun">日</div>
-          </div>
-          <div id="calGrid" class="cal-grid"></div>
-        </div>
-
-        <!-- Selected Day Detail Panel -->
-        <div class="day-panel">
-          <div class="day-panel-header">
-            <h3 id="dayPanelTitle" class="day-panel-title"></h3>
-          </div>
-          <div id="dayPanelTasks" class="goal-group"></div>
-          <form id="dayAddForm" class="quick-add-form">
-            <input type="text" id="dayAddInput" class="input" placeholder="この日にタスクを追加" style="flex:1; min-width:180px;" />
-            <select id="dayAddGoal" class="input" style="width:auto; min-width:140px; max-width:200px;"></select>
-            <button type="submit" class="btn btn-primary">追加</button>
-          </form>
+        <div id="todayTasksContainer">
+          <!-- Grouped tasks injected via JS -->
         </div>
       </div>
-    </section>
+    </div>
+
+    <!-- View: Calendar (Split Screen) -->
+    <div class="view-container calendar-view" id="viewCalendar">
+      <!-- Calendar Grid (Left) -->
+      <div class="cal-main">
+        <div class="cal-header">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)">
+            <svg class="icon"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="cal-month-nav" id="calMonthDisplay">2026年 12月</div>
+          <button class="cal-nav-btn" onclick="changeMonth(1)">
+            <svg class="icon"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+        <div class="cal-grid-header">
+          <div style="color: #ff3b30;">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div style="color: #007aff;">土</div>
+        </div>
+        <div class="cal-grid" id="calGrid">
+          <!-- Calendar cells injected via JS -->
+        </div>
+      </div>
+
+      <!-- Selected Date Panel (Right) -->
+      <aside class="side-panel">
+        <div class="side-panel-header" id="sidePanelDate">12月21日(月)</div>
+        <div class="side-panel-content">
+          
+          <div class="panel-section">
+            <h3>タスクを追加</h3>
+            <form class="add-task-form" onsubmit="addTaskToSelectedDate(event)">
+              <select id="calGoalSelect">
+                <option value="">-- 単発タスク (目標なし) --</option>
+                <!-- Goal options injected via JS -->
+              </select>
+              <input type="text" id="calTaskTitle" placeholder="タスク内容を入力..." required>
+              <button type="submit">追加する</button>
+            </form>
+          </div>
+
+          <div class="panel-section" style="flex: 1; overflow-y: auto;">
+            <h3>この日のタスク</h3>
+            <div class="task-list" id="sidePanelTaskList">
+              <!-- Tasks for selected date injected via JS -->
+            </div>
+          </div>
+          
+        </div>
+      </aside>
+    </div>
   </main>
-
-  <!-- Modal: Quick Add Task (from Today FAB) -->
-  <div id="quickAddModal" class="modal-backdrop">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quickAddTitle">
-      <div class="modal-header">
-        <h3 id="quickAddTitle" class="modal-title">タスクを追加</h3>
-        <button type="button" class="icon-btn" data-close="quickAddModal" aria-label="閉じる">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <form id="quickAddForm" class="modal-body">
-        <div class="field">
-          <label for="quickTaskGoal">目標</label>
-          <select id="quickTaskGoal" class="input"></select>
-        </div>
-        <div class="field">
-          <label for="quickTaskTitle">内容</label>
-          <input type="text" id="quickTaskTitle" class="input" placeholder="例：単語帳 10ページ復習" />
-        </div>
-        <div class="field">
-          <label for="quickTaskDate">予定日</label>
-          <input type="date" id="quickTaskDate" class="input" />
-        </div>
-        <p id="quickTaskError" class="error-msg" style="display:none;"></p>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-close="quickAddModal">キャンセル</button>
-          <button type="submit" class="btn btn-primary">追加</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Goal Create / Edit / Delete -->
-  <div id="goalModal" class="modal-backdrop">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
-      <div class="modal-header">
-        <h3 id="goalModalTitle" class="modal-title">目標を追加</h3>
-        <button type="button" class="icon-btn" data-close="goalModal" aria-label="閉じる">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <!-- Normal Form -->
-      <form id="goalForm" class="modal-body">
-        <div class="field">
-          <label for="goalTitleInput">目標名</label>
-          <input type="text" id="goalTitleInput" class="input" placeholder="例：TOEIC 単語帳" />
-        </div>
-        <div class="field">
-          <label for="goalDateInput">目標日</label>
-          <input type="date" id="goalDateInput" class="input" />
-        </div>
-        <div class="field">
-          <label>色</label>
-          <div id="goalColorPicker" class="color-picker"></div>
-        </div>
-
-        <div class="optional-box">
-          <label class="check-label">
-            <input type="checkbox" id="goalHasVolume" />
-            <span>分量を決める（任意）</span>
-          </label>
-          <div id="volumeFields" style="display:none; flex-direction:column; gap:12px;">
-            <div class="field-row">
-              <div class="field">
-                <label for="goalUnitInput">単位</label>
-                <input type="text" id="goalUnitInput" class="input" placeholder="ページ" />
-              </div>
-              <div class="field">
-                <label for="goalTotalInput">全体の量</label>
-                <input type="number" id="goalTotalInput" class="input" min="1" step="1" placeholder="20" />
-              </div>
-              <div class="field">
-                <label for="goalPerStepInput">1回の量</label>
-                <input type="number" id="goalPerStepInput" class="input" min="1" step="1" placeholder="2" />
-              </div>
-            </div>
-            <p id="volumePreview" class="calc-preview"></p>
-          </div>
-        </div>
-
-        <p id="goalFormError" class="error-msg" style="display:none;"></p>
-
-        <div class="modal-footer spread">
-          <button type="button" id="goalDeleteTrigger" class="btn btn-danger-ghost" style="display:none;">この目標を削除</button>
-          <div style="display:flex; gap:10px; margin-left:auto;">
-            <button type="button" class="btn btn-secondary" data-close="goalModal">キャンセル</button>
-            <button type="submit" class="btn btn-primary">保存</button>
-          </div>
-        </div>
-      </form>
-
-      <!-- In-App Delete Confirmation View -->
-      <div id="goalDeleteConfirm" class="modal-body" style="display:none;">
-        <p id="goalDeleteMessage" style="margin:0; font-size:16px; line-height:1.6;"></p>
-        <div class="modal-footer">
-          <button type="button" id="cancelDeleteGoalBtn" class="btn btn-secondary">キャンセル</button>
-          <button type="button" id="confirmDeleteGoalBtn" class="btn btn-danger">削除する</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast -->
-  <div id="toast" class="toast" role="status" aria-live="polite">
-    <span id="toastMsg"></span>
-    <button type="button" id="toastUndoBtn" class="toast-undo" style="display:none;">元に戻す</button>
-  </div>
-
-<div style="position: fixed; bottom: 1.5rem; left: 1.5rem; z-index: 50; display: flex; gap: 0.5rem;">
-  <button onclick="exportData()" style="padding: 0.5em 0.8em; font-size: 0.8rem; background: #f3f4f6; color: #9ca3af; border: none; border-radius: 0.4em; cursor: pointer;">
-    データ保存
-  </button>
-  
-  <label style="padding: 0.5em 0.8em; font-size: 0.8rem; background: #f3f4f6; color: #9ca3af; border: none; border-radius: 0.4em; cursor: pointer;">
-    復元
-    <input type="file" accept=".json" onchange="importData(event)" style="display: none;">
-  </label>
 </div>
+
+<!-- Modals -->
+<!-- Add Folder Modal -->
+<div class="modal-overlay" id="folderModal">
+  <div class="modal-card">
+    <div class="modal-header">フォルダを追加<button onclick="closeModal('folderModal')"><svg class="icon"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>
+    <form onsubmit="saveFolder(event)">
+      <div class="modal-body">
+        <div>
+          <label>フォルダ名</label>
+          <input type="text" id="folderNameInput" style="width:100%" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('folderModal')">キャンセル</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Goal Modal -->
+<div class="modal-overlay" id="goalModal">
+  <div class="modal-card">
+    <div class="modal-header">目標を追加<button onclick="closeModal('goalModal')"><svg class="icon"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>
+    <form onsubmit="saveGoal(event)">
+      <div class="modal-body">
+        <div>
+          <label>目標名</label>
+          <input type="text" id="goalNameInput" style="width:100%" required>
+        </div>
+        <div>
+          <label>保存先フォルダ</label>
+          <select id="goalFolderSelect" style="width:100%">
+            <option value="">なし (未分類)</option>
+            <!-- Folder options injected via JS -->
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('goalModal')">キャンセル</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // --- Data & State ---
+  const STORAGE_KEY = 'study_planner_app_data';
   
-  <script>
-    (function () {
-      'use strict';
-
-      var STORAGE_KEY = 'simple_study_planner_v1';
-
-      // Calm muted pastel palette for goals
-      var COLORS = [
-        { key: 'blue',   dot: '#5c7fa3', bg: '#eef3f8', text: '#36516d' },
-        { key: 'sage',   dot: '#5e8c72', bg: '#edf5f0', text: '#355c47' },
-        { key: 'sand',   dot: '#b58b4e', bg: '#f9f3e8', text: '#755627' },
-        { key: 'rose',   dot: '#b56e75', bg: '#f9eff0', text: '#743b41' },
-        { key: 'plum',   dot: '#806d9e', bg: '#f3f0f8', text: '#4e3f66' },
-        { key: 'slate',  dot: '#6e7681', bg: '#f0f1f3', text: '#3f454d' }
-      ];
-
-      var WEEKDAYS_MON = [
-        { label: '月', dow: 1 },
-        { label: '火', dow: 2 },
-        { label: '水', dow: 3 },
-        { label: '木', dow: 4 },
-        { label: '金', dow: 5 },
-        { label: '土', dow: 6 },
-        { label: '日', dow: 0 }
-      ];
-      var WEEKDAY_SUN = ['日', '月', '火', '水', '木', '金', '土'];
-
-      // ---------- Date Helpers (Local timezone, YYYY-MM-DD) ----------
-      function toDateStr(d) {
-        var y = d.getFullYear();
-        var m = String(d.getMonth() + 1).padStart(2, '0');
-        var day = String(d.getDate()).padStart(2, '0');
-        return y + '-' + m + '-' + day;
-      }
-
-      function parseDateStr(str) {
-        try {
-          var parts = String(str || '').split('-').map(Number);
-          if (parts.length !== 3 || parts.some(isNaN)) return new Date();
-          return new Date(parts[0], parts[1] - 1, parts[2]);
-        } catch (e) {
-          return new Date();
-        }
-      }
-
-      function getTodayStr() {
-        return toDateStr(new Date());
-      }
-
-      function addDays(dateStr, delta) {
-        var d = parseDateStr(dateStr);
-        d.setDate(d.getDate() + delta);
-        return toDateStr(d);
-      }
-
-      function diffDays(fromStr, toStr) {
-        var a = parseDateStr(fromStr);
-        var b = parseDateStr(toStr);
-        return Math.round((b.getTime() - a.getTime()) / 86400000);
-      }
-
-      function formatJPDate(dateStr) {
-        var d = parseDateStr(dateStr);
-        return (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WEEKDAY_SUN[d.getDay()] + ')';
-      }
-
-      function formatSlashMD(dateStr) {
-        var d = parseDateStr(dateStr);
-        return (d.getMonth() + 1) + '/' + d.getDate();
-      }
-
-      function formatDaysLeft(days) {
-        if (days === 0) return '今日';
-        if (days > 0) return 'あと' + days + '日';
-        return '期限切れ';
-      }
-
-      function getColor(key) {
-        for (var i = 0; i < COLORS.length; i++) {
-          if (COLORS[i].key === key) return COLORS[i];
-        }
-        return COLORS[0];
-      }
-
-      function genId(prefix) {
-        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-      }
-
-      // ---------- Data Persistence ----------
-      function createSampleData() {
-        var today = getTodayStr();
-        var yesterday = addDays(today, -1);
-        var tomorrow = addDays(today, 1);
-        var g1Target = addDays(today, 14);
-        var g2Target = addDays(today, 28);
-
-        var goals = [
-          {
-            id: 'g_sample_1',
-            title: '英語ワーク',
-            targetDate: g1Target,
-            color: 'blue',
-            unit: 'ページ',
-            totalAmount: 20,
-            perStep: 2
-          },
-          {
-            id: 'g_sample_2',
-            title: '資格テキスト',
-            targetDate: g2Target,
-            color: 'sage',
-            unit: '',
-            totalAmount: null,
-            perStep: null
-          }
-        ];
-
-        var tasks = [
-          { id: 't_s1', goalId: 'g_sample_1', title: '英語ワーク', plannedDate: yesterday, isCompleted: false, autoStep: true },
-          { id: 't_s2', goalId: 'g_sample_1', title: '英語ワーク', plannedDate: today, isCompleted: false, autoStep: true },
-          { id: 't_s3', goalId: 'g_sample_1', title: '英語ワーク', plannedDate: tomorrow, isCompleted: false, autoStep: true },
-          { id: 't_s4', goalId: 'g_sample_2', title: '資格テキスト 第1章を読む', plannedDate: today, isCompleted: false, autoStep: false }
-        ];
-
-        return { goals: goals, tasks: tasks };
-      }
-
-      function loadState() {
-        try {
-          var raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            var seed = createSampleData();
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-            return seed;
-          }
-          var parsed = JSON.parse(raw);
-          return {
-            goals: Array.isArray(parsed.goals) ? parsed.goals : [],
-            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
-          };
-        } catch (e) {
-          return { goals: [], tasks: [] };
-        }
-      }
-
-      function saveState() {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (e) {
-          // ignore quota or privacy-mode errors
-        }
-      }
-
-      // ---------- App State ----------
-      var data = loadState();
-      var todayStr = getTodayStr();
-      var now = new Date();
-
-      var ui = {
-        tab: 'today',
-        todayFilter: 'all',
-        showCompleted: false,
-        calYear: now.getFullYear(),
-        calMonth: now.getMonth(),
-        selectedDate: todayStr,
-        selectedGoalId: null,
-        showBulk: false,
-        bulkWeekdays: [1, 2, 3, 4, 5],
-        pulseDate: null,
-        editingGoalId: null,
-        goalFormColor: 'blue'
-      };
-
-      var toastTimer = null;
-      var undoCallback = null;
-
-      // ---------- Derived Helpers ----------
-      function getGoalById(id) {
-        for (var i = 0; i < data.goals.length; i++) {
-          if (data.goals[i].id === id) return data.goals[i];
-        }
-        return null;
-      }
-
-      function getSortedGoals() {
-        return data.goals.slice().sort(function (a, b) {
-          return String(a.targetDate).localeCompare(String(b.targetDate));
-        });
-      }
-
-      function hasVolume(goal) {
-        return goal && Number(goal.totalAmount) > 0 && Number(goal.perStep) > 0;
-      }
-
-      function getTotalSteps(goal) {
-        if (!hasVolume(goal)) return 0;
-        return Math.ceil(Number(goal.totalAmount) / Number(goal.perStep));
-      }
-
-      // Build sequential display labels for tasks linked to volume goals
-      function buildTaskLabels() {
-        var labels = {};
-        var grouped = {};
-
-        for (var i = 0; i < data.tasks.length; i++) {
-          var t = data.tasks[i];
-          var g = getGoalById(t.goalId);
-          if (t.autoStep && hasVolume(g)) {
-            if (!grouped[g.id]) grouped[g.id] = [];
-            grouped[g.id].push(t);
-          } else {
-            labels[t.id] = { full: t.title, short: t.title };
-          }
-        }
-
-        Object.keys(grouped).forEach(function (goalId) {
-          var g = getGoalById(goalId);
-          var list = grouped[goalId].sort(function (a, b) {
-            var c = a.plannedDate.localeCompare(b.plannedDate);
-            if (c !== 0) return c;
-            return a.id.localeCompare(b.id);
-          });
-          var total = Number(g.totalAmount);
-          var step = Number(g.perStep);
-          var unit = g.unit || '回';
-
-          list.forEach(function (t, idx) {
-            var start = idx * step + 1;
-            var end = Math.min(total, start + step - 1);
-            var rangeText;
-            if (start > total) {
-              rangeText = '追加分';
-            } else if (start === end) {
-              rangeText = start + unit;
-            } else {
-              rangeText = start + '〜' + end + unit;
-            }
-            labels[t.id] = {
-              full: g.title + ' ' + rangeText,
-              short: g.title + ' ' + rangeText
-            };
-          });
-        });
-
-        return labels;
-      }
-
-      function getGoalRemainingSteps(goal) {
-        if (!hasVolume(goal)) return 0;
-        var totalSteps = getTotalSteps(goal);
-        var placed = data.tasks.filter(function (t) {
-          return t.goalId === goal.id && t.autoStep;
-        }).length;
-        return Math.max(0, totalSteps - placed);
-      }
-
-      // ---------- Toast ----------
-      function showToast(message, undoFn) {
-        var el = document.getElementById('toast');
-        var msg = document.getElementById('toastMsg');
-        var undoBtn = document.getElementById('toastUndoBtn');
-        msg.textContent = message;
-        undoCallback = typeof undoFn === 'function' ? undoFn : null;
-        undoBtn.style.display = undoCallback ? 'inline-block' : 'none';
-        el.classList.add('show');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-          el.classList.remove('show');
-          undoCallback = null;
-        }, 4000);
-      }
-
-      // ---------- DOM Utilities ----------
-      function el(tag, className, text) {
-        var node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined && text !== null) node.textContent = text;
-        return node;
-      }
-
-      function createCheckSvg() {
-        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('width', '18');
-        svg.setAttribute('height', '18');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '3');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', 'M5 12l5 5L20 7');
-        svg.appendChild(path);
-        return svg;
-      }
-
-      function createTrashSvg() {
-        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('width', '18');
-        svg.setAttribute('height', '18');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round');
-        var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        p.setAttribute('d', 'M18 6L6 18M6 6l12 12');
-        svg.appendChild(p);
-        return svg;
-      }
-
-      function createEditSvg() {
-        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('width', '16');
-        svg.setAttribute('height', '16');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        p.setAttribute('d', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z');
-        svg.appendChild(p);
-        return svg;
-      }
-
-      // ---------- Task Row Builder ----------
-      function buildTaskRow(task, labelText, options) {
-        options = options || {};
-        var row = el('div', 'task-row');
-
-        var checkBtn = el('button', 'check-btn' + (task.isCompleted ? ' checked' : ''));
-        checkBtn.type = 'button';
-        checkBtn.setAttribute('aria-label', task.isCompleted ? '未完了に戻す' : '完了にする');
-        if (task.isCompleted) checkBtn.appendChild(createCheckSvg());
-        checkBtn.addEventListener('click', function () {
-          toggleTask(task.id);
-        });
-
-        var body = el('div', 'task-body');
-        body.addEventListener('click', function () {
-          toggleTask(task.id);
-        });
-        body.appendChild(el('p', 'task-title' + (task.isCompleted ? ' done' : ''), labelText));
-
-        var meta = el('div', 'task-meta');
-        if (options.showCarry && !task.isCompleted && task.plannedDate < todayStr) {
-          meta.appendChild(el('span', 'carry-badge', '持ち越し ' + formatSlashMD(task.plannedDate)));
-        }
-        if (options.goalName) {
-          meta.appendChild(el('span', 'meta-text', options.goalName));
-        }
-        if (meta.childNodes.length > 0) body.appendChild(meta);
-
-        var delBtn = el('button', 'icon-btn danger');
-        delBtn.type = 'button';
-        delBtn.setAttribute('aria-label', 'タスクを削除');
-        delBtn.appendChild(createTrashSvg());
-        delBtn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          deleteTask(task.id);
-        });
-
-        row.appendChild(checkBtn);
-        row.appendChild(body);
-        row.appendChild(delBtn);
-        return row;
-      }
-
-      // ---------- Mutations ----------
-      function toggleTask(taskId) {
-        for (var i = 0; i < data.tasks.length; i++) {
-          if (data.tasks[i].id === taskId) {
-            data.tasks[i].isCompleted = !data.tasks[i].isCompleted;
-            data.tasks[i].completedAt = data.tasks[i].isCompleted ? todayStr : null;
-            break;
-          }
-        }
-        saveState();
-        render();
-      }
-
-      function deleteTask(taskId) {
-        var removed = null;
-        var index = -1;
-        for (var i = 0; i < data.tasks.length; i++) {
-          if (data.tasks[i].id === taskId) {
-            removed = data.tasks[i];
-            index = i;
-            break;
-          }
-        }
-        if (!removed) return;
-        data.tasks.splice(index, 1);
-        saveState();
-        render();
-
-        showToast('削除しました', function () {
-          data.tasks.splice(Math.min(index, data.tasks.length), 0, removed);
-          saveState();
-          render();
-        });
-      }
-
-      function addOneStepTask(goal, dateStr) {
-        var newTask = {
-          id: genId('t'),
-          goalId: goal.id,
-          title: goal.title,
-          plannedDate: dateStr,
-          isCompleted: false,
-          autoStep: hasVolume(goal)
-        };
-        data.tasks.push(newTask);
-        saveState();
-        ui.selectedDate = dateStr;
-        ui.pulseDate = dateStr;
-        render();
-        setTimeout(function () {
-          ui.pulseDate = null;
-        }, 360);
-      }
-
-      // ---------- Render Functions ----------
-      function render() {
-        todayStr = getTodayStr();
-        document.getElementById('headerToday').textContent = formatJPDate(todayStr);
-
-        // Tabs
-        document.getElementById('tabToday').classList.toggle('active', ui.tab === 'today');
-        document.getElementById('tabCalendar').classList.toggle('active', ui.tab === 'calendar');
-        document.getElementById('viewToday').classList.toggle('active', ui.tab === 'today');
-        document.getElementById('viewCalendar').classList.toggle('active', ui.tab === 'calendar');
-
-        var dueCount = data.tasks.filter(function (t) {
-          return !t.isCompleted && t.plannedDate <= todayStr;
-        }).length;
-        var badge = document.getElementById('todayBadge');
-        badge.textContent = String(dueCount);
-        badge.style.display = dueCount > 0 ? 'inline-flex' : 'none';
-
-        var labels = buildTaskLabels();
-        renderToday(labels);
-        renderCalendar(labels);
-      }
-
-      function renderToday(labels) {
-        var goals = getSortedGoals();
-        var filtersEl = document.getElementById('todayFilters');
-        filtersEl.innerHTML = '';
-
-        var allChip = el('button', 'filter-chip' + (ui.todayFilter === 'all' ? ' active' : ''), 'すべて');
-        allChip.type = 'button';
-        allChip.addEventListener('click', function () {
-          ui.todayFilter = 'all';
-          render();
-        });
-        filtersEl.appendChild(allChip);
-
-        goals.forEach(function (g) {
-          var c = getColor(g.color);
-          var chip = el('button', 'filter-chip' + (ui.todayFilter === g.id ? ' active' : ''));
-          chip.type = 'button';
-          var dot = el('span', 'color-dot');
-          dot.style.background = c.dot;
-          chip.appendChild(dot);
-          chip.appendChild(el('span', '', g.title));
-          chip.appendChild(el('span', 'days-pill', formatDaysLeft(diffDays(todayStr, g.targetDate))));
-          chip.addEventListener('click', function () {
-            ui.todayFilter = g.id;
-            render();
-          });
-          filtersEl.appendChild(chip);
-        });
-
-        var content = document.getElementById('todayContent');
-        content.innerHTML = '';
-
-        var targetGoals = ui.todayFilter === 'all'
-          ? goals
-          : goals.filter(function (g) { return g.id === ui.todayFilter; });
-
-        var totalShown = 0;
-        var wrapper = el('div', '');
-        wrapper.style.display = 'flex';
-        wrapper.style.flexDirection = 'column';
-        wrapper.style.gap = '14px';
-
-        targetGoals.forEach(function (g) {
-          var due = data.tasks
-            .filter(function (t) {
-              return t.goalId === g.id && !t.isCompleted && t.plannedDate <= todayStr;
-            })
-            .sort(function (a, b) {
-              var cmp = a.plannedDate.localeCompare(b.plannedDate);
-              return cmp !== 0 ? cmp : a.id.localeCompare(b.id);
-            });
-
-          if (due.length === 0) return;
-          totalShown += due.length;
-
-          var c = getColor(g.color);
-          var days = diffDays(todayStr, g.targetDate);
-          var group = el('section', 'goal-group');
-
-          var header = el('div', 'goal-group-header');
-          var titleWrap = el('h2', 'goal-group-title');
-          var dot = el('span', 'color-dot');
-          dot.style.background = c.dot;
-          titleWrap.appendChild(dot);
-          titleWrap.appendChild(el('span', '', g.title));
-
-          var daysBadge = el('span', 'days-badge' + (days < 0 ? ' overdue' : ''), formatDaysLeft(days));
-          header.appendChild(titleWrap);
-          header.appendChild(daysBadge);
-
-          var list = el('div', 'task-list');
-          due.forEach(function (t) {
-            var lbl = labels[t.id] ? labels[t.id].full : t.title;
-            list.appendChild(buildTaskRow(t, lbl, { showCarry: true }));
-          });
-
-          group.appendChild(header);
-          group.appendChild(list);
-          wrapper.appendChild(group);
-        });
-
-        if (totalShown === 0) {
-          content.appendChild(el('div', 'empty-state', '今日のタスクはありません'));
-        } else {
-          content.appendChild(wrapper);
-        }
-
-        // Completed section
-        var doneTasks = data.tasks.filter(function (t) {
-          if (!t.isCompleted) return false;
-          if (ui.todayFilter !== 'all' && t.goalId !== ui.todayFilter) return false;
-          return t.plannedDate === todayStr || t.completedAt === todayStr;
-        });
-
-        var doneSec = document.getElementById('completedSection');
-        var doneBtn = document.getElementById('toggleCompletedBtn');
-        var doneList = document.getElementById('completedList');
-
-        if (doneTasks.length === 0) {
-          doneSec.style.display = 'none';
-        } else {
-          doneSec.style.display = 'block';
-          doneBtn.textContent = (ui.showCompleted ? '▾ ' : '▸ ') + '完了を表示 (' + doneTasks.length + ')';
-          doneList.style.display = ui.showCompleted ? 'block' : 'none';
-          doneList.innerHTML = '';
-          doneTasks.forEach(function (t) {
-            var g = getGoalById(t.goalId);
-            var lbl = labels[t.id] ? labels[t.id].full : t.title;
-            doneList.appendChild(buildTaskRow(t, lbl, { goalName: g ? g.title : '' }));
-          });
-        }
-      }
-
-      function renderCalendar(labels) {
-        var goals = getSortedGoals();
-
-        // Goal bar
-        var bar = document.getElementById('goalBar');
-        bar.innerHTML = '';
-
-        goals.forEach(function (g) {
-          var c = getColor(g.color);
-          var card = el('div', 'goal-card' + (ui.selectedGoalId === g.id ? ' selected' : ''));
-          card.setAttribute('role', 'button');
-          card.tabIndex = 0;
-
-          var top = el('div', 'goal-card-top');
-          var dot = el('span', 'color-dot');
-          dot.style.background = c.dot;
-          top.appendChild(dot);
-          top.appendChild(el('span', 'goal-card-name', g.title));
-
-          var sub = el('div', 'goal-card-sub');
-          sub.appendChild(el('span', '', formatDaysLeft(diffDays(todayStr, g.targetDate))));
-          if (hasVolume(g)) {
-            var rem = getGoalRemainingSteps(g);
-            var unit = g.unit || '回';
-            sub.appendChild(el('span', '', '残り ' + rem + '回 / 1回 ' + g.perStep + unit));
-          }
-
-          var editBtn = el('button', 'goal-edit-btn');
-          editBtn.type = 'button';
-          editBtn.setAttribute('aria-label', g.title + 'を編集');
-          editBtn.appendChild(createEditSvg());
-          editBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            openGoalModal(g.id);
-          });
-
-          card.appendChild(top);
-          card.appendChild(sub);
-          card.appendChild(editBtn);
-
-          card.addEventListener('click', function () {
-            if (ui.selectedGoalId === g.id) {
-              ui.selectedGoalId = null;
-              ui.showBulk = false;
-            } else {
-              ui.selectedGoalId = g.id;
-              document.getElementById('bulkStart').value = todayStr;
-              document.getElementById('bulkEnd').value = g.targetDate >= todayStr ? g.targetDate : todayStr;
-            }
-            render();
-          });
-          bar.appendChild(card);
-        });
-
-        var addCard = el('button', 'add-goal-card', '＋ 目標を追加');
-        addCard.type = 'button';
-        addCard.addEventListener('click', function () {
-          openGoalModal(null);
-        });
-        bar.appendChild(addCard);
-
-        // Selection Banner
-        var selectedGoal = ui.selectedGoalId ? getGoalById(ui.selectedGoalId) : null;
-        if (!selectedGoal && ui.selectedGoalId) {
-          ui.selectedGoalId = null;
-          ui.showBulk = false;
-        }
-        var banner = document.getElementById('selectionBanner');
-        var bulkPanel = document.getElementById('bulkPanel');
-        if (selectedGoal) {
-          banner.style.display = 'flex';
-          document.getElementById('selectionText').textContent =
-            '「' + selectedGoal.title + '」を選択中：カレンダーの日付をタップすると1回分を追加します';
-          bulkPanel.style.display = ui.showBulk ? 'flex' : 'none';
-          renderBulkWeekdays();
-        } else {
-          banner.style.display = 'none';
-          bulkPanel.style.display = 'none';
-        }
-
-        // Month Title & Grid (Monday start)
-        document.getElementById('calMonthTitle').textContent = ui.calYear + '年 ' + (ui.calMonth + 1) + '月';
-
-        var first = new Date(ui.calYear, ui.calMonth, 1);
-        var last = new Date(ui.calYear, ui.calMonth + 1, 0);
-        var offset = (first.getDay() + 6) % 7;
-        var totalCells = Math.ceil((offset + last.getDate()) / 7) * 7;
-
-        var tasksByDate = {};
-        data.tasks.forEach(function (t) {
-          if (!tasksByDate[t.plannedDate]) tasksByDate[t.plannedDate] = [];
-          tasksByDate[t.plannedDate].push(t);
-        });
-
-        var targetsByDate = {};
-        data.goals.forEach(function (g) {
-          if (!targetsByDate[g.targetDate]) targetsByDate[g.targetDate] = [];
-          targetsByDate[g.targetDate].push(g);
-        });
-
-        var grid = document.getElementById('calGrid');
-        grid.innerHTML = '';
-
-        for (var i = 0; i < totalCells; i++) {
-          (function (cellIdx) {
-            var dt = new Date(ui.calYear, ui.calMonth, 1 - offset + cellIdx);
-            var dateStr = toDateStr(dt);
-            var isCurrentMonth = dt.getMonth() === ui.calMonth;
-            var dow = dt.getDay();
-
-            var cls = 'cal-cell';
-            if (!isCurrentMonth) cls += ' other-month';
-            if (dateStr === ui.selectedDate) cls += ' selected-day';
-            if (dateStr === ui.pulseDate) cls += ' pulse';
-
-            var cell = el('div', cls);
-
-            var top = el('div', 'cal-cell-top');
-            var numCls = 'cal-day-num';
-            if (dateStr === todayStr) numCls += ' today';
-            else if (dow === 6) numCls += ' sat';
-            else if (dow === 0) numCls += ' sun';
-            top.appendChild(el('span', numCls, String(dt.getDate())));
-
-            var goalTargets = targetsByDate[dateStr] || [];
-            if (goalTargets.length > 0) {
-              top.appendChild(el('span', 'cal-goal-flag', '目標'));
-            }
-            cell.appendChild(top);
-
-            var dayTasks = tasksByDate[dateStr] || [];
-            var chips = el('div', 'cal-chips');
-            dayTasks.slice(0, 3).forEach(function (t) {
-              var g = getGoalById(t.goalId);
-              var c = getColor(g ? g.color : 'slate');
-              var text = labels[t.id] ? labels[t.id].short : t.title;
-              var chip = el('div', 'cal-chip' + (t.isCompleted ? ' done' : ''), text);
-              chip.style.background = c.bg;
-              chip.style.color = c.text;
-              chips.appendChild(chip);
-            });
-            if (dayTasks.length > 3) {
-              chips.appendChild(el('div', 'cal-more', '+' + (dayTasks.length - 3) + '件'));
-            }
-            cell.appendChild(chips);
-
-            cell.addEventListener('click', function () {
-              if (ui.selectedGoalId) {
-                var sg = getGoalById(ui.selectedGoalId);
-                if (sg) addOneStepTask(sg, dateStr);
-              } else {
-                ui.selectedDate = dateStr;
-                render();
-              }
-            });
-
-            grid.appendChild(cell);
-          })(i);
-        }
-
-        // Selected Day Panel
-        document.getElementById('dayPanelTitle').textContent =
-          formatJPDate(ui.selectedDate) + (ui.selectedDate === todayStr ? '（今日）' : '');
-
-        var dayTasksWrap = document.getElementById('dayPanelTasks');
-        dayTasksWrap.innerHTML = '';
-        var selectedTasks = tasksByDate[ui.selectedDate] || [];
-
-        if (selectedTasks.length === 0) {
-          var empty = el('div', '', 'この日のタスクはありません');
-          empty.style.padding = '18px';
-          empty.style.textAlign = 'center';
-          empty.style.color = 'var(--text-light)';
-          empty.style.fontSize = '15px';
-          dayTasksWrap.appendChild(empty);
-        } else {
-          selectedTasks.forEach(function (t) {
-            var g = getGoalById(t.goalId);
-            var lbl = labels[t.id] ? labels[t.id].full : t.title;
-            dayTasksWrap.appendChild(buildTaskRow(t, lbl, { goalName: g ? g.title : '' }));
-          });
-        }
-
-        // Goal select in day add form
-        var daySelect = document.getElementById('dayAddGoal');
-        var prevVal = daySelect.value;
-        daySelect.innerHTML = '';
-        goals.forEach(function (g) {
-          var opt = el('option', '', g.title);
-          opt.value = g.id;
-          daySelect.appendChild(opt);
-        });
-        if (ui.selectedGoalId && getGoalById(ui.selectedGoalId)) {
-          daySelect.value = ui.selectedGoalId;
-        } else if (prevVal && getGoalById(prevVal)) {
-          daySelect.value = prevVal;
-        }
-      }
-
-      function renderBulkWeekdays() {
-        var wrap = document.getElementById('bulkWeekdays');
-        wrap.innerHTML = '';
-        WEEKDAYS_MON.forEach(function (w) {
-          var active = ui.bulkWeekdays.indexOf(w.dow) >= 0;
-          var btn = el('button', 'weekday-btn' + (active ? ' active' : ''), w.label);
-          btn.type = 'button';
-          btn.addEventListener('click', function () {
-            var idx = ui.bulkWeekdays.indexOf(w.dow);
-            if (idx >= 0) ui.bulkWeekdays.splice(idx, 1);
-            else ui.bulkWeekdays.push(w.dow);
-            renderBulkWeekdays();
-          });
-          wrap.appendChild(btn);
-        });
-      }
-
-      // ---------- Modals ----------
-      function openModal(id) {
-        document.getElementById(id).classList.add('open');
-      }
-
-      function closeModal(id) {
-        document.getElementById(id).classList.remove('open');
-      }
-
-      function openQuickAddModal() {
-        var goals = getSortedGoals();
-        var select = document.getElementById('quickTaskGoal');
-        select.innerHTML = '';
-        if (goals.length === 0) {
-          var emptyOpt = el('option', '', '先に目標を追加してください');
-          emptyOpt.value = '';
-          select.appendChild(emptyOpt);
-        } else {
-          goals.forEach(function (g) {
-            var opt = el('option', '', g.title);
-            opt.value = g.id;
-            select.appendChild(opt);
-          });
-          if (ui.todayFilter !== 'all' && getGoalById(ui.todayFilter)) {
-            select.value = ui.todayFilter;
-          }
-        }
-        document.getElementById('quickTaskTitle').value = '';
-        document.getElementById('quickTaskDate').value = todayStr;
-        document.getElementById('quickTaskError').style.display = 'none';
-        openModal('quickAddModal');
-      }
-
-      function renderColorPicker() {
-        var wrap = document.getElementById('goalColorPicker');
-        wrap.innerHTML = '';
-        COLORS.forEach(function (c) {
-          var btn = el('button', 'color-swatch' + (ui.goalFormColor === c.key ? ' active' : ''));
-          btn.type = 'button';
-          btn.style.background = c.dot;
-          btn.setAttribute('aria-label', c.key);
-          if (ui.goalFormColor === c.key) btn.appendChild(createCheckSvg());
-          btn.addEventListener('click', function () {
-            ui.goalFormColor = c.key;
-            renderColorPicker();
-          });
-          wrap.appendChild(btn);
-        });
-      }
-
-      function updateVolumePreview() {
-        var total = Number(document.getElementById('goalTotalInput').value);
-        var per = Number(document.getElementById('goalPerStepInput').value);
-        var preview = document.getElementById('volumePreview');
-        if (total > 0 && per > 0) {
-          preview.textContent = '全 ' + Math.ceil(total / per) + '回分';
-        } else {
-          preview.textContent = '';
-        }
-      }
-
-      function openGoalModal(goalId) {
-        ui.editingGoalId = goalId;
-        var form = document.getElementById('goalForm');
-        var confirmBox = document.getElementById('goalDeleteConfirm');
-        form.style.display = 'flex';
-        confirmBox.style.display = 'none';
-        document.getElementById('goalFormError').style.display = 'none';
-
-        var delTrigger = document.getElementById('goalDeleteTrigger');
-        var volCheck = document.getElementById('goalHasVolume');
-        var volFields = document.getElementById('volumeFields');
-
-        if (goalId) {
-          var g = getGoalById(goalId);
-          document.getElementById('goalModalTitle').textContent = '目標を編集';
-          document.getElementById('goalTitleInput').value = g.title;
-          document.getElementById('goalDateInput').value = g.targetDate;
-          ui.goalFormColor = g.color || 'blue';
-          delTrigger.style.display = 'inline-flex';
-          if (hasVolume(g)) {
-            volCheck.checked = true;
-            volFields.style.display = 'flex';
-            document.getElementById('goalUnitInput').value = g.unit || '';
-            document.getElementById('goalTotalInput').value = g.totalAmount;
-            document.getElementById('goalPerStepInput').value = g.perStep;
-          } else {
-            volCheck.checked = false;
-            volFields.style.display = 'none';
-            document.getElementById('goalUnitInput').value = 'ページ';
-            document.getElementById('goalTotalInput').value = '';
-            document.getElementById('goalPerStepInput').value = '';
-          }
-        } else {
-          document.getElementById('goalModalTitle').textContent = '目標を追加';
-          document.getElementById('goalTitleInput').value = '';
-          document.getElementById('goalDateInput').value = addDays(todayStr, 30);
-          var used = data.goals.map(function (item) { return item.color; });
-          var nextColor = COLORS.find(function (c) { return used.indexOf(c.key) === -1; });
-          ui.goalFormColor = nextColor ? nextColor.key : 'blue';
-          delTrigger.style.display = 'none';
-          volCheck.checked = false;
-          volFields.style.display = 'none';
-          document.getElementById('goalUnitInput').value = 'ページ';
-          document.getElementById('goalTotalInput').value = '';
-          document.getElementById('goalPerStepInput').value = '';
-        }
-
-        renderColorPicker();
-        updateVolumePreview();
-        openModal('goalModal');
-      }
-
-      // ---------- Event Listeners ----------
-      document.getElementById('tabToday').addEventListener('click', function () {
-        ui.tab = 'today';
-        render();
-      });
-      document.getElementById('tabCalendar').addEventListener('click', function () {
-        ui.tab = 'calendar';
-        render();
-      });
-
-      document.getElementById('toggleCompletedBtn').addEventListener('click', function () {
-        ui.showCompleted = !ui.showCompleted;
-        render();
-      });
-
-      document.getElementById('fabAdd').addEventListener('click', openQuickAddModal);
-
-      document.getElementById('prevMonthBtn').addEventListener('click', function () {
-        var d = new Date(ui.calYear, ui.calMonth - 1, 1);
-        ui.calYear = d.getFullYear();
-        ui.calMonth = d.getMonth();
-        render();
-      });
-      document.getElementById('nextMonthBtn').addEventListener('click', function () {
-        var d = new Date(ui.calYear, ui.calMonth + 1, 1);
-        ui.calYear = d.getFullYear();
-        ui.calMonth = d.getMonth();
-        render();
-      });
-      document.getElementById('calTodayBtn').addEventListener('click', function () {
-        var d = new Date();
-        ui.calYear = d.getFullYear();
-        ui.calMonth = d.getMonth();
-        ui.selectedDate = getTodayStr();
-        render();
-      });
-
-      document.getElementById('clearSelectionBtn').addEventListener('click', function () {
-        ui.selectedGoalId = null;
-        ui.showBulk = false;
-        render();
-      });
-
-      document.getElementById('toggleBulkBtn').addEventListener('click', function () {
-        ui.showBulk = !ui.showBulk;
-        render();
-      });
-
-      document.getElementById('applyBulkBtn').addEventListener('click', function () {
-        var goal = ui.selectedGoalId ? getGoalById(ui.selectedGoalId) : null;
-        if (!goal) return;
-        var start = document.getElementById('bulkStart').value;
-        var end = document.getElementById('bulkEnd').value;
-        if (!start || !end || start > end || ui.bulkWeekdays.length === 0) {
-          showToast('期間と曜日を確認してください');
-          return;
-        }
-        var cur = parseDateStr(start);
-        var last = parseDateStr(end);
-        var addedCount = 0;
-        var safety = 0;
-        while (cur <= last && safety < 730) {
-          if (ui.bulkWeekdays.indexOf(cur.getDay()) >= 0) {
-            data.tasks.push({
-              id: genId('t'),
-              goalId: goal.id,
-              title: goal.title,
-              plannedDate: toDateStr(cur),
-              isCompleted: false,
-              autoStep: hasVolume(goal)
-            });
-            addedCount++;
-          }
-          cur.setDate(cur.getDate() + 1);
-          safety++;
-        }
-        saveState();
-        ui.showBulk = false;
-        render();
-        showToast(addedCount + '件をまとめて追加しました');
-      });
-
-      // Quick add on selected day in calendar
-      document.getElementById('dayAddForm').addEventListener('submit', function (e) {
+  // App Data Structure
+  let data = {
+    folders: [], // { id, name, isExpanded }
+    goals: [],   // { id, title, folderId }
+    tasks: []    // { id, title, goalId, plannedDate, isCompleted }
+  };
+
+  // UI State
+  let state = {
+    currentDate: new Date(),
+    selectedDate: new Date(),
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth()
+  };
+
+  const generateId = () => 'id_' + Math.random().toString(36).substr(2, 9);
+  const formatDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const getTodayStr = () => formatDate(new Date());
+
+  // --- Initialization ---
+  function init() {
+    loadData();
+    state.selectedDate = new Date(); // Reset selected date to today
+    
+    // Sidebar toggle
+    document.getElementById('toggleSidebar').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    });
+
+    // Navigation setup
+    document.querySelectorAll('.nav-item[data-target]').forEach(item => {
+      item.addEventListener('click', (e) => {
         e.preventDefault();
-        var title = document.getElementById('dayAddInput').value.trim();
-        var goalId = document.getElementById('dayAddGoal').value;
-        if (!title) return;
-        if (!goalId) {
-          showToast('先に目標を追加してください');
-          return;
-        }
-        data.tasks.push({
-          id: genId('t'),
-          goalId: goalId,
-          title: title,
-          plannedDate: ui.selectedDate,
-          isCompleted: false,
-          autoStep: false
-        });
-        document.getElementById('dayAddInput').value = '';
-        saveState();
-        render();
-      });
-
-      // Quick add modal submit
-      document.getElementById('quickAddForm').addEventListener('submit', function (e) {
-        e.preventDefault();
-        var goalId = document.getElementById('quickTaskGoal').value;
-        var title = document.getElementById('quickTaskTitle').value.trim();
-        var dateStr = document.getElementById('quickTaskDate').value || todayStr;
-        var errEl = document.getElementById('quickTaskError');
-
-        if (!goalId) {
-          errEl.textContent = '先に目標を作成してください';
-          errEl.style.display = 'block';
-          return;
-        }
-        if (!title) {
-          errEl.textContent = '内容を入力してください';
-          errEl.style.display = 'block';
-          return;
-        }
-
-        data.tasks.push({
-          id: genId('t'),
-          goalId: goalId,
-          title: title,
-          plannedDate: dateStr,
-          isCompleted: false,
-          autoStep: false
-        });
-        saveState();
-        closeModal('quickAddModal');
-        render();
-        showToast('タスクを追加しました');
-      });
-
-      // Volume checkbox & preview
-      document.getElementById('goalHasVolume').addEventListener('change', function (e) {
-        document.getElementById('volumeFields').style.display = e.target.checked ? 'flex' : 'none';
-        updateVolumePreview();
-      });
-      document.getElementById('goalTotalInput').addEventListener('input', updateVolumePreview);
-      document.getElementById('goalPerStepInput').addEventListener('input', updateVolumePreview);
-
-      // Goal form submit
-      document.getElementById('goalForm').addEventListener('submit', function (e) {
-        e.preventDefault();
-        var title = document.getElementById('goalTitleInput').value.trim();
-        var targetDate = document.getElementById('goalDateInput').value;
-        var hasVol = document.getElementById('goalHasVolume').checked;
-        var unit = document.getElementById('goalUnitInput').value.trim() || '回';
-        var total = Number(document.getElementById('goalTotalInput').value);
-        var per = Number(document.getElementById('goalPerStepInput').value);
-        var errEl = document.getElementById('goalFormError');
-
-        if (!title) {
-          errEl.textContent = '目標名を入力してください';
-          errEl.style.display = 'block';
-          return;
-        }
-        if (!targetDate) {
-          errEl.textContent = '目標日を選択してください';
-          errEl.style.display = 'block';
-          return;
-        }
-        if (hasVol && (!(total > 0) || !(per > 0))) {
-          errEl.textContent = '全体の量と1回の量は1以上で入力してください';
-          errEl.style.display = 'block';
-          return;
-        }
-
-        if (ui.editingGoalId) {
-          var g = getGoalById(ui.editingGoalId);
-          if (g) {
-            g.title = title;
-            g.targetDate = targetDate;
-            g.color = ui.goalFormColor;
-            g.unit = hasVol ? unit : '';
-            g.totalAmount = hasVol ? total : null;
-            g.perStep = hasVol ? per : null;
-          }
-          showToast('目標を更新しました');
+        document.querySelectorAll('.nav-item[data-target]').forEach(n => n.classList.remove('active'));
+        item.classList.add('active');
+        
+        document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+        document.getElementById(item.dataset.target).classList.add('active');
+        
+        document.getElementById('headerTitle').textContent = item.textContent.trim();
+        
+        if (item.dataset.target === 'viewCalendar') {
+          renderCalendar();
+          renderSidePanel();
         } else {
-          data.goals.push({
-            id: genId('g'),
-            title: title,
-            targetDate: targetDate,
-            color: ui.goalFormColor,
-            unit: hasVol ? unit : '',
-            totalAmount: hasVol ? total : null,
-            perStep: hasVol ? per : null
-          });
-          showToast('目標を追加しました');
+          renderToday();
         }
-
-        saveState();
-        closeModal('goalModal');
-        render();
       });
+    });
 
-      // Goal delete flow (in-app confirmation)
-      document.getElementById('goalDeleteTrigger').addEventListener('click', function () {
-        var g = getGoalById(ui.editingGoalId);
-        if (!g) return;
-        document.getElementById('goalForm').style.display = 'none';
-        document.getElementById('goalDeleteConfirm').style.display = 'flex';
-        document.getElementById('goalDeleteMessage').textContent =
-          '本当に「' + g.title + '」と紐づくタスクを削除しますか？';
-      });
+    renderAll();
+  }
 
-      document.getElementById('cancelDeleteGoalBtn').addEventListener('click', function () {
-        document.getElementById('goalDeleteConfirm').style.display = 'none';
-        document.getElementById('goalForm').style.display = 'flex';
-      });
-
-      document.getElementById('confirmDeleteGoalBtn').addEventListener('click', function () {
-        var id = ui.editingGoalId;
-        if (!id) return;
-        data.goals = data.goals.filter(function (g) { return g.id !== id; });
-        data.tasks = data.tasks.filter(function (t) { return t.goalId !== id; });
-        if (ui.selectedGoalId === id) {
-          ui.selectedGoalId = null;
-          ui.showBulk = false;
-        }
-        if (ui.todayFilter === id) ui.todayFilter = 'all';
-        saveState();
-        closeModal('goalModal');
-        render();
-        showToast('目標を削除しました');
-      });
-
-      // Close modals via close buttons or backdrop click
-      document.querySelectorAll('[data-close]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          closeModal(btn.getAttribute('data-close'));
-        });
-      });
-
-      document.querySelectorAll('.modal-backdrop').forEach(function (backdrop) {
-        backdrop.addEventListener('click', function (e) {
-          if (e.target === backdrop) backdrop.classList.remove('open');
-        });
-      });
-
-      document.getElementById('toastUndoBtn').addEventListener('click', function () {
-        if (undoCallback) {
-          undoCallback();
-          undoCallback = null;
-        }
-        document.getElementById('toast').classList.remove('show');
-      });
-
-      // Initial render
-      render();
-    })();
-
-    // データをJSONファイルとして書き出す機能
-// 【修正版】すべてのデータを確実に書き出す
-function exportData() {
-  const data = {};
-  // localStorageの中身をすべて取得
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
+  // --- Storage ---
+  function loadData() {
     try {
-      // JSONとして保存されているものはそのまま、それ以外は文字として取得
-      data[key] = JSON.parse(localStorage.getItem(key));
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        data = JSON.parse(stored);
+        // Migrate old data if necessary (ensure arrays exist)
+        if(!data.folders) data.folders = [];
+        if(!data.goals) data.goals = [];
+        if(!data.tasks) data.tasks = [];
+      }
     } catch (e) {
-      data[key] = localStorage.getItem(key);
+      console.error("Failed to load data", e);
     }
   }
 
-  const jsonString = JSON.stringify(data, null, 2);
-  const fileName = 'study_planner_backup.json';
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    renderAll();
+  }
 
-  // iPadの共有メニューで「ファイルに保存」を呼び出す
-  if (navigator.share) {
-    const file = new File([jsonString], fileName, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({
-        files: [file],
-        title: '勉強計画バックアップ',
-      }).catch(err => console.log('共有キャンセル', err));
+  // --- Render Functions ---
+  function renderAll() {
+    renderSidebar();
+    renderToday();
+    renderCalendar();
+    renderSidePanel();
+    updateGoalSelects();
+  }
+
+  // 1. Sidebar
+  function renderSidebar() {
+    const folderList = document.getElementById('folderList');
+    const uncategorizedList = document.getElementById('uncategorizedGoals');
+    
+    folderList.innerHTML = '';
+    uncategorizedList.innerHTML = '';
+
+    // Render Folders
+    data.folders.forEach(folder => {
+      const fItem = document.createElement('div');
+      fItem.className = `folder-item ${folder.isExpanded ? 'expanded' : ''}`;
+      
+      // Folder Header
+      const fHeader = document.createElement('div');
+      fHeader.className = 'folder-header';
+      fHeader.innerHTML = `
+        <svg class="icon folder-icon-chevron" style="width:1rem;height:1rem; transition:transform 0.2s;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <svg class="icon"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+        ${folder.name}
+      `;
+      fHeader.onclick = () => {
+        folder.isExpanded = !folder.isExpanded;
+        saveData();
+      };
+      
+      // Goals in this folder
+      const gList = document.createElement('div');
+      gList.className = 'goal-list';
+      const folderGoals = data.goals.filter(g => g.folderId === folder.id);
+      
+      if (folderGoals.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.padding = '0.5rem'; empty.style.fontSize = '0.8rem'; empty.style.color = 'var(--text-muted)';
+        empty.textContent = '目標がありません';
+        gList.appendChild(empty);
+      } else {
+        folderGoals.forEach(g => {
+          const gItem = createSidebarGoalItem(g);
+          gList.appendChild(gItem);
+        });
+      }
+
+      fItem.appendChild(fHeader);
+      fItem.appendChild(gList);
+      folderList.appendChild(fItem);
+    });
+
+    // Render Uncategorized Goals
+    const uncatGoals = data.goals.filter(g => !g.folderId);
+    if (uncatGoals.length === 0 && data.folders.length === 0) {
+      uncategorizedList.innerHTML = '<div style="padding:0.5rem;font-size:0.85rem;color:var(--text-muted);">＋ボタンから作成してください</div>';
+    } else {
+      uncatGoals.forEach(g => {
+        const gItem = createSidebarGoalItem(g);
+        uncategorizedList.appendChild(gItem);
+      });
+    }
+  }
+
+  function createSidebarGoalItem(goal) {
+    const el = document.createElement('div');
+    el.className = 'goal-item';
+    el.innerHTML = `<div class="goal-color-dot"></div><span>${goal.title}</span>`;
+    return el;
+  }
+
+  // 2. Today View
+  function renderToday() {
+    const container = document.getElementById('todayTasksContainer');
+    container.innerHTML = '';
+    
+    const todayStr = getTodayStr();
+    
+    // Filter tasks: incomplete AND plannedDate <= today
+    const dueTasks = data.tasks.filter(t => !t.isCompleted && t.plannedDate <= todayStr);
+    
+    if (dueTasks.length === 0) {
+      container.innerHTML = `<div class="empty-state">今日のタスクはすべて完了しました🎉</div>`;
       return;
     }
+
+    // Group tasks by goalId
+    const groups = {};
+    dueTasks.forEach(t => {
+      const key = t.goalId || 'standalone';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(t);
+    });
+
+    // Render Standalone Tasks first
+    if (groups['standalone']) {
+      container.appendChild(createTaskGroupElement('単発タスク', groups['standalone'], todayStr));
+    }
+
+    // Render Goal Tasks
+    data.goals.forEach(g => {
+      if (groups[g.id]) {
+        container.appendChild(createTaskGroupElement(g.title, groups[g.id], todayStr));
+      }
+    });
   }
 
-  // 共有メニューが使えない環境用
-  const blob = new Blob([jsonString], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+  function createTaskGroupElement(groupName, tasks, todayStr) {
+    const groupEl = document.createElement('div');
+    groupEl.className = 'task-group';
+    
+    const header = document.createElement('div');
+    header.className = 'task-group-header';
+    header.innerHTML = `<div style="width:0.6rem;height:0.6rem;border-radius:50%;background:var(--accent);"></div>${groupName}`;
+    groupEl.appendChild(header);
 
-function importData(event) {
-  const file = event.target.files[0];
-  if (!file) return;
+    const list = document.createElement('div');
+    list.className = 'task-list';
+    
+    // Sort tasks by date (older first)
+    tasks.sort((a,b) => a.plannedDate.localeCompare(b.plannedDate)).forEach(t => {
+      list.appendChild(createTaskRow(t, todayStr));
+    });
+
+    groupEl.appendChild(list);
+    return groupEl;
+  }
+
+  function createTaskRow(task, todayStr) {
+    const item = document.createElement('div');
+    item.className = `task-item ${task.isCompleted ? 'completed' : ''}`;
+    
+    const isOverdue = !task.isCompleted && task.plannedDate < todayStr;
+    
+    item.innerHTML = `
+      <div class="task-checkbox" onclick="toggleTask('${task.id}')">
+        <svg class="icon" style="width:1rem;height:1rem;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      </div>
+      <div class="task-title">${task.title}</div>
+      ${isOverdue ? `<div class="task-meta">持ち越し</div>` : ''}
+      <button class="delete-task-btn" onclick="deleteTask('${task.id}')" title="削除">
+        <svg class="icon"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+      </button>
+    `;
+    return item;
+  }
+
+  // 3. Calendar View
+  function changeMonth(delta) {
+    state.calMonth += delta;
+    if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+    else if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    document.getElementById('calMonthDisplay').textContent = `${state.calYear}年 ${state.calMonth + 1}月`;
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(state.calYear, state.calMonth, 1);
+    const lastDay = new Date(state.calYear, state.calMonth + 1, 0);
+    const startOffset = firstDay.getDay(); // 0(Sun) to 6(Sat)
+    const totalDays = lastDay.getDate();
+    const todayStr = getTodayStr();
+    const selectedStr = formatDate(state.selectedDate);
+
+    // Render cells
+    const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
+    for (let i = 0; i < totalCells; i++) {
+      const cellDate = new Date(state.calYear, state.calMonth, i - startOffset + 1);
+      const cellDateStr = formatDate(cellDate);
+      const isCurrentMonth = cellDate.getMonth() === state.calMonth;
+      const isToday = cellDateStr === todayStr;
+      const isSelected = cellDateStr === selectedStr;
+      
+      const cell = document.createElement('div');
+      cell.className = `cal-cell ${!isCurrentMonth ? 'other-month' : ''} ${isSelected ? 'selected' : ''}`;
+      cell.onclick = () => {
+        state.selectedDate = cellDate;
+        renderCalendar();
+        renderSidePanel();
+      };
+
+      const dateNum = document.createElement('div');
+      dateNum.className = `cal-cell-date ${isToday ? 'today' : ''}`;
+      dateNum.textContent = cellDate.getDate();
+      cell.appendChild(dateNum);
+
+      // Add task chips
+      const dayTasks = data.tasks.filter(t => t.plannedDate === cellDateStr);
+      // Limit to 3 chips visually to prevent cell bloat
+      dayTasks.slice(0, 3).forEach(t => {
+        const chip = document.createElement('div');
+        chip.className = `cal-chip ${t.isCompleted ? 'done' : ''}`;
+        chip.textContent = t.title;
+        cell.appendChild(chip);
+      });
+      
+      if(dayTasks.length > 3) {
+        const more = document.createElement('div');
+        more.style.fontSize = '0.7rem';
+        more.style.color = 'var(--text-muted)';
+        more.textContent = `+${dayTasks.length - 3}件`;
+        cell.appendChild(more);
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+
+  // 4. Calendar Side Panel (Right)
+  function renderSidePanel() {
+    const dateStr = formatDate(state.selectedDate);
+    const weekdays = ['日','月','火','水','木','金','土'];
+    document.getElementById('sidePanelDate').textContent = `${state.selectedDate.getMonth()+1}月${state.selectedDate.getDate()}日(${weekdays[state.selectedDate.getDay()]})`;
+
+    const list = document.getElementById('sidePanelTaskList');
+    list.innerHTML = '';
+    
+    const dayTasks = data.tasks.filter(t => t.plannedDate === dateStr);
+    
+    if (dayTasks.length === 0) {
+      list.innerHTML = `<div class="empty-state">この日のタスクはありません</div>`;
+      return;
+    }
+
+    dayTasks.forEach(t => {
+      const goal = t.goalId ? data.goals.find(g => g.id === t.goalId) : null;
+      
+      const item = document.createElement('div');
+      item.className = `task-item ${t.isCompleted ? 'completed' : ''}`;
+      item.style.padding = '0.5rem 0';
+      
+      item.innerHTML = `
+        <div class="task-checkbox" style="width:1.25rem;height:1.25rem;" onclick="toggleTask('${t.id}')">
+          <svg class="icon" style="width:0.8rem;height:0.8rem;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div class="task-title" style="font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.title}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">${goal ? goal.title : '単発タスク'}</div>
+        </div>
+        <button class="delete-task-btn" onclick="deleteTask('${t.id}')">
+          <svg class="icon"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        </button>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function updateGoalSelects() {
+    const folderSelect = document.getElementById('goalFolderSelect');
+    folderSelect.innerHTML = '<option value="">なし (未分類)</option>';
+    data.folders.forEach(f => {
+      folderSelect.innerHTML += `<option value="${f.id}">${f.name}</option>`;
+    });
+
+    const calSelect = document.getElementById('calGoalSelect');
+    calSelect.innerHTML = '<option value="">-- 単発タスク (目標なし) --</option>';
+    data.goals.forEach(g => {
+      calSelect.innerHTML += `<option value="${g.id}">${g.title}</option>`;
+    });
+  }
+
+
+  // --- Actions ---
+
+  // Tasks
+  function toggleTask(id) {
+    const t = data.tasks.find(x => x.id === id);
+    if (t) {
+      t.isCompleted = !t.isCompleted;
+      saveData();
+    }
+  }
+
+  function deleteTask(id) {
+    data.tasks = data.tasks.filter(x => x.id !== id);
+    saveData();
+  }
+
+  function addStandaloneTaskToday(e) {
+    e.preventDefault();
+    const input = document.getElementById('quickTaskInput');
+    const title = input.value.trim();
+    if(!title) return;
+    
+    data.tasks.push({
+      id: generateId(),
+      title: title,
+      goalId: null,
+      plannedDate: getTodayStr(),
+      isCompleted: false
+    });
+    
+    input.value = '';
+    saveData();
+  }
+
+  function addTaskToSelectedDate(e) {
+    e.preventDefault();
+    const title = document.getElementById('calTaskTitle').value.trim();
+    const goalId = document.getElementById('calGoalSelect').value || null;
+    if(!title) return;
+
+    data.tasks.push({
+      id: generateId(),
+      title: title,
+      goalId: goalId,
+      plannedDate: formatDate(state.selectedDate),
+      isCompleted: false
+    });
+
+    document.getElementById('calTaskTitle').value = '';
+    saveData();
+  }
+
+  // Folders & Goals
+  function saveFolder(e) {
+    e.preventDefault();
+    const name = document.getElementById('folderNameInput').value.trim();
+    if (name) {
+      data.folders.push({ id: generateId(), name: name, isExpanded: true });
+      closeModal('folderModal');
+      saveData();
+    }
+  }
+
+  function saveGoal(e) {
+    e.preventDefault();
+    const title = document.getElementById('goalNameInput').value.trim();
+    const folderId = document.getElementById('goalFolderSelect').value || null;
+    if (title) {
+      data.goals.push({ id: generateId(), title: title, folderId: folderId });
+      closeModal('goalModal');
+      saveData();
+    }
+  }
+
+  // --- Modals ---
+  function openModal(id) {
+    document.getElementById(id).classList.add('active');
+    // Reset inputs
+    const inputs = document.getElementById(id).querySelectorAll('input');
+    if(inputs.length > 0) { inputs[0].value = ''; inputs[0].focus(); }
+  }
   
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const data = JSON.parse(e.target.result);
-      // 中身が空でないかざっくりチェック
-      if (Object.keys(data).length === 0) {
-        alert("バックアップファイルにデータが入っていません。");
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+  }
+
+  // --- Backup / Restore ---
+  function exportData() {
+    const jsonString = JSON.stringify(data, null, 2);
+    const fileName = 'study_planner_backup.json';
+
+    if (navigator.share) {
+      const file = new File([jsonString], fileName, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: '勉強計画バックアップ' })
+                 .catch(err => console.log('共有キャンセル', err));
         return;
       }
-
-      if (confirm("現在のデータは上書きされます。復元しますか？")) {
-        // localStorageを一度きれいにしてから全復元
-        localStorage.clear();
-        for (const key in data) {
-          const value = typeof data[key] === 'object' ? JSON.stringify(data[key]) : data[key];
-          localStorage.setItem(key, value);
-        }
-        alert("データの復元が完了しました。ページを再読み込みします。");
-        location.reload();
-      }
-    } catch (err) {
-      alert("ファイルの読み込みに失敗しました。");
     }
-  };
-  reader.readAsText(file);
-}
-  </script>
 
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const importedData = JSON.parse(e.target.result);
+        if (confirm("現在のデータは上書きされます。復元しますか？")) {
+          data = importedData;
+          // Safeguard properties
+          if(!data.folders) data.folders = [];
+          if(!data.goals) data.goals = [];
+          if(!data.tasks) data.tasks = [];
+          saveData();
+          alert("復元が完了しました。");
+        }
+      } catch (err) {
+        alert("ファイルの読み込みに失敗しました。");
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = ''; // Reset input
+  }
+
+  // Boot
+  window.onload = init;
+</script>
 </body>
 </html>
