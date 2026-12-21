@@ -2,834 +2,543 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Study Planner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="計画">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>計画</title>
+  <!-- Tailwind CSS (UIをシンプルに構築するためCDNを利用) -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      /* Colors */
-      --bg-app: #f9f9f9;
-      --bg-sidebar: #f3f3f3;
-      --bg-surface: #ffffff;
-      --bg-hover: #e5e5ea;
-      --border: #d1d1d6;
-      --border-light: #e5e5ea;
-      --text-main: #1c1c1e;
-      --text-muted: #8e8e93;
-      --accent: #2c2c2e;
-      --accent-light: #3a3a3c;
-      --danger: #ff3b30;
-      
-      /* Sizing */
-      --sidebar-width: 18rem;
-      --header-height: 3.5rem;
-      --radius-lg: 1rem;
-      --radius-md: 0.75rem;
-      --radius-sm: 0.5rem;
-      --spacing-xs: 0.25rem;
-      --spacing-sm: 0.5rem;
-      --spacing-md: 1rem;
-      --spacing-lg: 1.5rem;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    
-    body { background-color: var(--bg-app); color: var(--text-main); overflow: hidden; font-size: 16px; }
-    
-    button { background: none; border: none; cursor: pointer; color: inherit; font: inherit; outline: none; }
-    input, select { font: inherit; outline: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem; background: var(--bg-surface); }
-    input:focus, select:focus { border-color: var(--accent); }
-
-    /* SVG Icons */
-    .icon { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    
-    /* Layout */
-    .app-container { display: flex; height: 100vh; width: 100vw; }
-    
-    /* Sidebar */
-    .sidebar { width: var(--sidebar-width); background-color: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; transition: transform 0.3s ease, width 0.3s ease; flex-shrink: 0; z-index: 10; }
-    .sidebar.collapsed { width: 0; transform: translateX(-100%); border-right: none; overflow: hidden; }
-    
-    .sidebar-header { height: var(--header-height); display: flex; align-items: center; padding: 0 var(--spacing-md); font-weight: bold; font-size: 1.25rem; border-bottom: 1px solid var(--border-light); }
-    
-    .sidebar-content { flex: 1; overflow-y: auto; padding: var(--spacing-md) 0; display: flex; flex-direction: column; gap: var(--spacing-md); }
-    
-    .nav-menu { display: flex; flex-direction: column; gap: var(--spacing-xs); padding: 0 var(--spacing-sm); }
-    .nav-item { display: flex; align-items: center; gap: var(--spacing-sm); padding: 0.6rem var(--spacing-sm); border-radius: var(--radius-sm); font-weight: 500; color: var(--text-main); text-decoration: none; transition: background 0.2s; }
-    .nav-item:hover { background-color: var(--bg-hover); }
-    .nav-item.active { background-color: var(--border-light); font-weight: 600; }
-    
-    .section-title { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; padding: 0 var(--spacing-md); margin-bottom: var(--spacing-xs); display: flex; justify-content: space-between; align-items: center; }
-    .add-btn { color: var(--text-muted); padding: 0.2rem; border-radius: var(--radius-sm); transition: background 0.2s; display: flex; align-items: center; }
-    .add-btn:hover { background-color: var(--bg-hover); color: var(--text-main); }
-    
-    .folder-item { margin-bottom: var(--spacing-xs); }
-    .folder-header { display: flex; align-items: center; gap: var(--spacing-sm); padding: 0.4rem var(--spacing-md); cursor: pointer; transition: background 0.2s; font-weight: 500; font-size: 0.95rem; }
-    .folder-header:hover { background-color: var(--bg-hover); }
-    .goal-list { display: flex; flex-direction: column; padding-left: 2.2rem; display: none; }
-    .folder-item.expanded .goal-list { display: flex; }
-    .folder-item.expanded .folder-icon-chevron { transform: rotate(90deg); }
-    
-    .goal-item { padding: 0.4rem var(--spacing-sm); font-size: 0.9rem; color: var(--text-main); border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: var(--spacing-xs); margin-right: var(--spacing-sm); transition: background 0.2s; }
-    .goal-item:hover { background-color: var(--bg-hover); }
-    .goal-color-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background-color: var(--accent); }
-    
-    .sidebar-footer { padding: var(--spacing-md); border-top: 1px solid var(--border-light); display: flex; flex-direction: column; gap: var(--spacing-sm); }
-    .footer-btn { display: flex; align-items: center; justify-content: center; gap: var(--spacing-sm); padding: 0.6rem; background-color: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 500; transition: background 0.2s; }
-    .footer-btn:hover { background-color: var(--bg-hover); }
-
-    /* Main Content Area */
-    .main-area { flex: 1; display: flex; flex-direction: column; background-color: var(--bg-app); overflow: hidden; position: relative; }
-    
-    .main-header { height: var(--header-height); background-color: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 var(--spacing-md); gap: var(--spacing-md); flex-shrink: 0; }
-    .toggle-sidebar-btn { padding: 0.4rem; border-radius: var(--radius-sm); transition: background 0.2s; }
-    .toggle-sidebar-btn:hover { background-color: var(--bg-hover); }
-    .header-title { font-size: 1.2rem; font-weight: 600; flex: 1; }
-    
-    .view-container { flex: 1; overflow: hidden; display: none; }
-    .view-container.active { display: flex; }
-
-    /* Today View */
-    .today-view { flex-direction: column; overflow-y: auto; padding: var(--spacing-lg) var(--spacing-md); align-items: center; }
-    .today-content { width: 100%; max-width: 48rem; display: flex; flex-direction: column; gap: var(--spacing-lg); }
-    
-    .quick-add-bar { display: flex; gap: var(--spacing-sm); background: var(--bg-surface); padding: var(--spacing-sm); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-    .quick-add-bar input { flex: 1; border: none; background: transparent; font-size: 1rem; padding: 0.5rem; }
-    .quick-add-bar button { background: var(--accent); color: white; padding: 0 1.2rem; border-radius: var(--radius-md); font-weight: 600; }
-    .quick-add-bar button:hover { background: var(--accent-light); }
-
-    .task-group { background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px solid var(--border); overflow: hidden; }
-    .task-group-header { padding: var(--spacing-md); background: #fafafa; border-bottom: 1px solid var(--border-light); font-weight: 600; display: flex; align-items: center; gap: var(--spacing-sm); }
-    
-    .task-list { display: flex; flex-direction: column; }
-    .task-item { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-md); border-bottom: 1px solid var(--border-light); transition: background 0.2s; }
-    .task-item:last-child { border-bottom: none; }
-    .task-item:hover { background-color: #fafafa; }
-    
-    .task-checkbox { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: transparent; transition: all 0.2s; flex-shrink: 0; }
-    .task-item.completed .task-checkbox { background-color: var(--accent); border-color: var(--accent); color: white; }
-    .task-title { flex: 1; font-size: 1rem; }
-    .task-item.completed .task-title { text-decoration: line-through; color: var(--text-muted); }
-    .task-meta { font-size: 0.8rem; color: var(--danger); font-weight: 500; background: #fff0f0; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); }
-    
-    .delete-task-btn { color: var(--text-muted); opacity: 0.5; transition: opacity 0.2s; padding: 0.4rem; border-radius: var(--radius-sm); }
-    .delete-task-btn:hover { opacity: 1; background: #fee; color: var(--danger); }
-
-    /* Calendar Split View */
-    .calendar-view { flex-direction: row; width: 100%; height: 100%; }
-    
-    .cal-main { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background-color: var(--bg-surface); border-right: 1px solid var(--border); }
-    .cal-header { display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-md); border-bottom: 1px solid var(--border-light); }
-    .cal-month-nav { display: flex; align-items: center; gap: var(--spacing-md); font-size: 1.25rem; font-weight: bold; }
-    .cal-nav-btn { padding: 0.4rem; border-radius: var(--radius-sm); background: var(--bg-sidebar); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
-    .cal-nav-btn:hover { background: var(--bg-hover); }
-    
-    .cal-grid-header { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--border-light); }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: minmax(6rem, auto); flex: 1; }
-    .cal-cell { border-right: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); padding: var(--spacing-xs); display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: background 0.2s; }
-    .cal-cell:hover { background-color: #fafafa; }
-    .cal-cell.other-month { background-color: #fcfcfc; color: var(--text-muted); }
-    .cal-cell.selected { background-color: #f0f0f5; box-shadow: inset 0 0 0 2px var(--accent); }
-    .cal-cell-date { font-size: 0.9rem; font-weight: 500; margin-bottom: 0.2rem; padding: 0.2rem; width: 1.8rem; height: 1.8rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
-    .cal-cell-date.today { background-color: var(--accent); color: white; }
-    
-    .cal-chip { font-size: 0.7rem; padding: 0.2rem 0.4rem; border-radius: 4px; background: var(--border-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-    .cal-chip.done { text-decoration: line-through; opacity: 0.6; }
-
-    /* Side Panel (Right) */
-    .side-panel { width: 22rem; background-color: var(--bg-app); display: flex; flex-direction: column; flex-shrink: 0; }
-    .side-panel-header { padding: var(--spacing-md); border-bottom: 1px solid var(--border); font-size: 1.1rem; font-weight: 600; background: var(--bg-surface); }
-    .side-panel-content { flex: 1; overflow-y: auto; padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-md); }
-    
-    .panel-section { background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-sm); }
-    .panel-section h3 { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: var(--spacing-xs); }
-    
-    .add-task-form { display: flex; flex-direction: column; gap: var(--spacing-sm); }
-    .add-task-form select, .add-task-form input { width: 100%; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border); }
-    .add-task-form button { background: var(--accent); color: white; padding: 0.75rem; border-radius: var(--radius-sm); font-weight: 600; width: 100%; }
-    .add-task-form button:hover { background: var(--accent-light); }
-
-    /* Modals */
-    .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(2px); }
-    .modal-overlay.active { display: flex; }
-    .modal-card { background: var(--bg-surface); width: 100%; max-width: 24rem; border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
-    .modal-header { padding: var(--spacing-md) var(--spacing-lg); border-bottom: 1px solid var(--border-light); font-size: 1.1rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-    .modal-body { padding: var(--spacing-lg); display: flex; flex-direction: column; gap: var(--spacing-md); }
-    .modal-body label { font-size: 0.9rem; font-weight: 500; color: var(--text-main); margin-bottom: 0.2rem; display: block; }
-    .modal-footer { padding: var(--spacing-md) var(--spacing-lg); border-top: 1px solid var(--border-light); display: flex; justify-content: flex-end; gap: var(--spacing-sm); background: #fafafa; }
-    
-    .btn-cancel { padding: 0.6rem 1.2rem; border-radius: var(--radius-sm); font-weight: 600; color: var(--text-main); border: 1px solid var(--border); background: white; }
-    .btn-primary { padding: 0.6rem 1.2rem; border-radius: var(--radius-sm); font-weight: 600; color: white; background: var(--accent); }
-
-    /* Utilities */
-    .empty-state { text-align: center; color: var(--text-muted); padding: var(--spacing-lg) 0; font-size: 0.95rem; }
+    /* スクロールバー非表示（iPadライク） */
+    ::-webkit-scrollbar { width: 0px; background: transparent; }
+    body { -webkit-user-select: none; user-select: none; }
+    input, textarea { -webkit-user-select: auto; user-select: auto; }
+    /* ネイティブのアコーディオン（details/summary）の矢印を消す */
+    summary::-webkit-details-marker { display: none; }
   </style>
 </head>
-<body>
+<body class="bg-gray-50 text-gray-800 font-sans h-screen flex overflow-hidden">
 
-<div class="app-container">
-  
-  <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      StudyPlan
+  <!-- ==================== サイドバー ==================== -->
+  <aside id="sidebar" class="w-64 bg-white border-r flex flex-col transition-all duration-300 shrink-0 z-20">
+    <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+      <h1 class="font-bold text-lg text-gray-700">計画</h1>
+      <button onclick="toggleSidebar()" class="lg:hidden text-gray-500 text-xl">×</button>
     </div>
-    
-    <div class="sidebar-content">
-      <nav class="nav-menu">
-        <a href="#" class="nav-item active" data-target="viewToday">
-          <svg class="icon"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-          今日
-        </a>
-        <a href="#" class="nav-item" data-target="viewCalendar">
-          <svg class="icon"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          カレンダー
-        </a>
-      </nav>
-      
+
+    <!-- サイドバーメニュー -->
+    <div class="flex-1 overflow-y-auto p-3 space-y-4">
+      <!-- 基本ビュー -->
       <div>
-        <div class="section-title">
-          フォルダ
-          <button class="add-btn" onclick="openModal('folderModal')" title="フォルダを追加">
-            <svg class="icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          </button>
-        </div>
-        <div id="folderList">
-          <!-- Folders injected via JS -->
-        </div>
+        <div class="text-xs text-gray-400 font-bold mb-2 uppercase px-2">Views</div>
+        <button onclick="changeTab('today'); selectGoal(null)" class="w-full text-left px-3 py-2 rounded-lg mb-1 hover:bg-gray-100 flex items-center gap-2" id="nav-today">
+          <span>📝</span> 今日のToDo (一括)
+        </button>
+        <button onclick="changeTab('calendar'); selectGoal(null)" class="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-100 flex items-center gap-2" id="nav-calendar">
+          <span>📅</span> カレンダー (全体)
+        </button>
       </div>
 
+      <!-- 単発タスク -->
       <div>
-        <div class="section-title">
-          目標
-          <button class="add-btn" onclick="openModal('goalModal')" title="目標を追加">
-            <svg class="icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          </button>
+        <div class="text-xs text-gray-400 font-bold mb-2 uppercase px-2">Independent</div>
+        <button onclick="selectGoal('single')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-100 flex items-center gap-2" id="nav-single">
+          <span>📌</span> 単発タスク
+        </button>
+      </div>
+
+      <!-- フォルダ＆目標リスト -->
+      <div>
+        <div class="text-xs text-gray-400 font-bold mb-2 uppercase px-2 flex justify-between items-center">
+          Goals
+          <button onclick="addFolder()" class="text-blue-500 text-lg px-1">+</button>
         </div>
-        <div id="uncategorizedGoals" class="nav-menu">
-          <!-- Uncategorized goals injected via JS -->
+        <div id="sidebar-folders" class="space-y-1">
+          <!-- JSでフォルダと目標を描画 -->
         </div>
+        <button onclick="addGoal(null)" class="w-full text-left px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 rounded-lg mt-2 flex items-center gap-2">
+          <span>+</span> 目標を追加 (フォルダ外)
+        </button>
       </div>
     </div>
-    
-    <div class="sidebar-footer">
-      <button class="footer-btn" onclick="exportData()">
-        <svg class="icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-        データ保存
+
+    <!-- データバックアップ（相対値・左下固定デザイン） -->
+    <div class="p-3 border-t bg-gray-50 flex gap-2">
+      <button onclick="exportData()" class="flex-1 py-[0.5em] px-[0.8em] text-[0.8rem] bg-white border border-gray-200 text-gray-500 rounded-[0.4em] shadow-sm">
+        保存
       </button>
-      <label class="footer-btn" style="cursor: pointer;">
-        <svg class="icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+      <label class="flex-1 py-[0.5em] px-[0.8em] text-[0.8rem] bg-white border border-gray-200 text-gray-500 rounded-[0.4em] shadow-sm text-center cursor-pointer">
         復元
-        <input type="file" accept=".json" onchange="importData(event)" style="display: none;">
+        <input type="file" accept=".json" onchange="importData(event)" class="hidden">
       </label>
     </div>
   </aside>
 
-  <!-- Main Area -->
-  <main class="main-area">
-    <header class="main-header">
-      <button class="toggle-sidebar-btn" id="toggleSidebar" title="サイドバーを開閉">
-        <svg class="icon"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-      </button>
-      <div class="header-title" id="headerTitle">今日</div>
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+    <!-- ヘッダー -->
+    <header class="h-14 bg-white border-b flex items-center px-4 shrink-0 gap-4">
+      <button onclick="toggleSidebar()" class="text-gray-500 text-xl lg:hidden">≡</button>
+      <h2 id="main-title" class="font-bold text-lg text-gray-700">今日のToDo</h2>
+      <div id="goal-actions" class="ml-auto hidden">
+        <button onclick="deleteCurrentGoal()" class="text-red-400 text-sm px-2 py-1 bg-red-50 rounded">目標を削除</button>
+      </div>
     </header>
 
-    <!-- View: Today -->
-    <div class="view-container active today-view" id="viewToday">
-      <div class="today-content">
-        
-        <!-- Standalone Quick Add -->
-        <form class="quick-add-bar" onsubmit="addStandaloneTaskToday(event)">
-          <input type="text" id="quickTaskInput" placeholder="単発タスクを追加..." required>
-          <button type="submit">追加</button>
-        </form>
-
-        <div id="todayTasksContainer">
-          <!-- Grouped tasks injected via JS -->
-        </div>
-      </div>
-    </div>
-
-    <!-- View: Calendar (Split Screen) -->
-    <div class="view-container calendar-view" id="viewCalendar">
-      <!-- Calendar Grid (Left) -->
-      <div class="cal-main">
-        <div class="cal-header">
-          <button class="cal-nav-btn" onclick="changeMonth(-1)">
-            <svg class="icon"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <div class="cal-month-nav" id="calMonthDisplay">2026年 12月</div>
-          <button class="cal-nav-btn" onclick="changeMonth(1)">
-            <svg class="icon"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </button>
-        </div>
-        <div class="cal-grid-header">
-          <div style="color: #ff3b30;">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div style="color: #007aff;">土</div>
-        </div>
-        <div class="cal-grid" id="calGrid">
-          <!-- Calendar cells injected via JS -->
-        </div>
-      </div>
-
-      <!-- Selected Date Panel (Right) -->
-      <aside class="side-panel">
-        <div class="side-panel-header" id="sidePanelDate">12月21日(月)</div>
-        <div class="side-panel-content">
-          
-          <div class="panel-section">
-            <h3>タスクを追加</h3>
-            <form class="add-task-form" onsubmit="addTaskToSelectedDate(event)">
-              <select id="calGoalSelect">
-                <option value="">-- 単発タスク (目標なし) --</option>
-                <!-- Goal options injected via JS -->
-              </select>
-              <input type="text" id="calTaskTitle" placeholder="タスク内容を入力..." required>
-              <button type="submit">追加する</button>
-            </form>
-          </div>
-
-          <div class="panel-section" style="flex: 1; overflow-y: auto;">
-            <h3>この日のタスク</h3>
-            <div class="task-list" id="sidePanelTaskList">
-              <!-- Tasks for selected date injected via JS -->
-            </div>
-          </div>
-          
-        </div>
-      </aside>
+    <!-- ビュー表示エリア -->
+    <div id="view-container" class="flex-1 overflow-y-auto p-4 md:p-6 bg-gray-50">
+      <!-- JSで内容を描画 -->
     </div>
   </main>
-</div>
 
-<!-- Modals -->
-<!-- Add Folder Modal -->
-<div class="modal-overlay" id="folderModal">
-  <div class="modal-card">
-    <div class="modal-header">フォルダを追加<button onclick="closeModal('folderModal')"><svg class="icon"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>
-    <form onsubmit="saveFolder(event)">
-      <div class="modal-body">
-        <div>
-          <label>フォルダ名</label>
-          <input type="text" id="folderNameInput" style="width:100%" required>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-cancel" onclick="closeModal('folderModal')">キャンセル</button>
-        <button type="submit" class="btn-primary">保存</button>
-      </div>
-    </form>
-  </div>
-</div>
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    // --- データ構造 ---
+    // folders: [{ id, name }]
+    // goals: [{ id, folderId(nullable), title, targetDate }]
+    // tasks: [{ id, goalId('single' is single task), title, plannedDate, isCompleted }]
+    let db = { folders: [], goals: [], tasks: [] };
+    let current = {
+      tab: 'today', // 'today' | 'calendar'
+      target: null, // null(全体) | 'single'(単発) | goalId(特定目標)
+      calendarDate: new Date(), // カレンダーの表示月
+      selectedDate: new Date() // カレンダーで選択中の日付(右パネル用)
+    };
 
-<!-- Add Goal Modal -->
-<div class="modal-overlay" id="goalModal">
-  <div class="modal-card">
-    <div class="modal-header">目標を追加<button onclick="closeModal('goalModal')"><svg class="icon"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>
-    <form onsubmit="saveGoal(event)">
-      <div class="modal-body">
-        <div>
-          <label>目標名</label>
-          <input type="text" id="goalNameInput" style="width:100%" required>
-        </div>
-        <div>
-          <label>保存先フォルダ</label>
-          <select id="goalFolderSelect" style="width:100%">
-            <option value="">なし (未分類)</option>
-            <!-- Folder options injected via JS -->
-          </select>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-cancel" onclick="closeModal('goalModal')">キャンセル</button>
-        <button type="submit" class="btn-primary">保存</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script>
-  // --- Data & State ---
-  const STORAGE_KEY = 'study_planner_app_data';
-  
-  // App Data Structure
-  let data = {
-    folders: [], // { id, name, isExpanded }
-    goals: [],   // { id, title, folderId }
-    tasks: []    // { id, title, goalId, plannedDate, isCompleted }
-  };
-
-  // UI State
-  let state = {
-    currentDate: new Date(),
-    selectedDate: new Date(),
-    calYear: new Date().getFullYear(),
-    calMonth: new Date().getMonth()
-  };
-
-  const generateId = () => 'id_' + Math.random().toString(36).substr(2, 9);
-  const formatDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const getTodayStr = () => formatDate(new Date());
-
-  // --- Initialization ---
-  function init() {
-    loadData();
-    state.selectedDate = new Date(); // Reset selected date to today
-    
-    // Sidebar toggle
-    document.getElementById('toggleSidebar').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('collapsed');
-    });
-
-    // Navigation setup
-    document.querySelectorAll('.nav-item[data-target]').forEach(item => {
-      item.addEventListener('click', (e) => {
-        e.preventDefault();
-        document.querySelectorAll('.nav-item[data-target]').forEach(n => n.classList.remove('active'));
-        item.classList.add('active');
-        
-        document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
-        document.getElementById(item.dataset.target).classList.add('active');
-        
-        document.getElementById('headerTitle').textContent = item.textContent.trim();
-        
-        if (item.dataset.target === 'viewCalendar') {
-          renderCalendar();
-          renderSidePanel();
-        } else {
-          renderToday();
-        }
-      });
-    });
-
-    renderAll();
-  }
-
-  // --- Storage ---
-  function loadData() {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        data = JSON.parse(stored);
-        // Migrate old data if necessary (ensure arrays exist)
-        if(!data.folders) data.folders = [];
-        if(!data.goals) data.goals = [];
-        if(!data.tasks) data.tasks = [];
-      }
-    } catch (e) {
-      console.error("Failed to load data", e);
+    // 初期化
+    function init() {
+      db.folders = JSON.parse(localStorage.getItem('sp_folders') || '[]');
+      db.goals = JSON.parse(localStorage.getItem('sp_goals') || '[]');
+      db.tasks = JSON.parse(localStorage.getItem('sp_tasks') || '[]');
+      renderAll();
     }
-  }
 
-  function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    renderAll();
-  }
+    function save() {
+      localStorage.setItem('sp_folders', JSON.stringify(db.folders));
+      localStorage.setItem('sp_goals', JSON.stringify(db.goals));
+      localStorage.setItem('sp_tasks', JSON.stringify(db.tasks));
+      renderAll();
+    }
 
-  // --- Render Functions ---
-  function renderAll() {
-    renderSidebar();
-    renderToday();
-    renderCalendar();
-    renderSidePanel();
-    updateGoalSelects();
-  }
+    // --- UI更新 ---
+    function renderAll() {
+      renderSidebar();
+      renderMain();
+      updateHeader();
+    }
 
-  // 1. Sidebar
-  function renderSidebar() {
-    const folderList = document.getElementById('folderList');
-    const uncategorizedList = document.getElementById('uncategorizedGoals');
-    
-    folderList.innerHTML = '';
-    uncategorizedList.innerHTML = '';
-
-    // Render Folders
-    data.folders.forEach(folder => {
-      const fItem = document.createElement('div');
-      fItem.className = `folder-item ${folder.isExpanded ? 'expanded' : ''}`;
-      
-      // Folder Header
-      const fHeader = document.createElement('div');
-      fHeader.className = 'folder-header';
-      fHeader.innerHTML = `
-        <svg class="icon folder-icon-chevron" style="width:1rem;height:1rem; transition:transform 0.2s;"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <svg class="icon"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-        ${folder.name}
-      `;
-      fHeader.onclick = () => {
-        folder.isExpanded = !folder.isExpanded;
-        saveData();
-      };
-      
-      // Goals in this folder
-      const gList = document.createElement('div');
-      gList.className = 'goal-list';
-      const folderGoals = data.goals.filter(g => g.folderId === folder.id);
-      
-      if (folderGoals.length === 0) {
-        const empty = document.createElement('div');
-        empty.style.padding = '0.5rem'; empty.style.fontSize = '0.8rem'; empty.style.color = 'var(--text-muted)';
-        empty.textContent = '目標がありません';
-        gList.appendChild(empty);
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar.classList.contains('-ml-64')) {
+        sidebar.classList.remove('-ml-64');
       } else {
-        folderGoals.forEach(g => {
-          const gItem = createSidebarGoalItem(g);
-          gList.appendChild(gItem);
+        sidebar.classList.add('-ml-64');
+      }
+    }
+
+    function changeTab(tab) {
+      current.tab = tab;
+      renderAll();
+    }
+
+    function selectGoal(targetId) {
+      current.target = targetId;
+      // 目標を選んだら、カレンダーではなくその目標のタスク一覧(今日ベース)を見せるのが自然
+      if (targetId) current.tab = 'calendar'; 
+      renderAll();
+    }
+
+    function updateHeader() {
+      const titleEl = document.getElementById('main-title');
+      const actionEl = document.getElementById('goal-actions');
+      
+      if (!current.target) {
+        titleEl.textContent = current.tab === 'today' ? '📝 今日のToDo (持ち越し含む)' : '📅 カレンダー (全体)';
+        actionEl.classList.add('hidden');
+      } else if (current.target === 'single') {
+        titleEl.textContent = '📌 単発タスク';
+        actionEl.classList.add('hidden');
+      } else {
+        const goal = db.goals.find(g => g.id === current.target);
+        titleEl.textContent = goal ? `🎯 ${goal.title}` : '不明な目標';
+        actionEl.classList.remove('hidden');
+      }
+    }
+
+    // --- サイドバーの描画 ---
+    function renderSidebar() {
+      const container = document.getElementById('sidebar-folders');
+      container.innerHTML = '';
+
+      // アクティブ状態のクリア
+      document.querySelectorAll('#sidebar button').forEach(b => b.classList.remove('bg-blue-50', 'text-blue-600'));
+      if(!current.target) document.getElementById(`nav-${current.tab}`).classList.add('bg-blue-50', 'text-blue-600');
+      if(current.target === 'single') document.getElementById('nav-single').classList.add('bg-blue-50', 'text-blue-600');
+
+      // フォルダ描画
+      db.folders.forEach(folder => {
+        const folderGoals = db.goals.filter(g => g.folderId === folder.id);
+        const details = document.createElement('details');
+        details.className = "group mb-1";
+        // フォルダ名はクリックで開閉
+        details.innerHTML = `
+          <summary class="flex justify-between items-center px-3 py-2 rounded-lg cursor-pointer hover:bg-gray-100 text-sm font-medium">
+            <div class="flex gap-2 items-center">
+              <span class="text-gray-400 group-open:rotate-90 transition-transform">▶</span>
+              📁 ${folder.name}
+            </div>
+            <button onclick="addGoal('${folder.id}')" class="text-gray-400 hover:text-blue-500 text-lg px-2">+</button>
+          </summary>
+          <div class="pl-8 pr-2 py-1 space-y-1"></div>
+        `;
+        const goalsContainer = details.querySelector('div');
+        
+        folderGoals.forEach(goal => {
+          const btn = createGoalButton(goal);
+          goalsContainer.appendChild(btn);
         });
-      }
+        container.appendChild(details);
+      });
 
-      fItem.appendChild(fHeader);
-      fItem.appendChild(gList);
-      folderList.appendChild(fItem);
-    });
-
-    // Render Uncategorized Goals
-    const uncatGoals = data.goals.filter(g => !g.folderId);
-    if (uncatGoals.length === 0 && data.folders.length === 0) {
-      uncategorizedList.innerHTML = '<div style="padding:0.5rem;font-size:0.85rem;color:var(--text-muted);">＋ボタンから作成してください</div>';
-    } else {
-      uncatGoals.forEach(g => {
-        const gItem = createSidebarGoalItem(g);
-        uncategorizedList.appendChild(gItem);
+      // フォルダ無しの目標
+      const noFolderGoals = db.goals.filter(g => !g.folderId);
+      noFolderGoals.forEach(goal => {
+        const btn = createGoalButton(goal);
+        container.appendChild(btn);
       });
     }
-  }
 
-  function createSidebarGoalItem(goal) {
-    const el = document.createElement('div');
-    el.className = 'goal-item';
-    el.innerHTML = `<div class="goal-color-dot"></div><span>${goal.title}</span>`;
-    return el;
-  }
-
-  // 2. Today View
-  function renderToday() {
-    const container = document.getElementById('todayTasksContainer');
-    container.innerHTML = '';
-    
-    const todayStr = getTodayStr();
-    
-    // Filter tasks: incomplete AND plannedDate <= today
-    const dueTasks = data.tasks.filter(t => !t.isCompleted && t.plannedDate <= todayStr);
-    
-    if (dueTasks.length === 0) {
-      container.innerHTML = `<div class="empty-state">今日のタスクはすべて完了しました🎉</div>`;
-      return;
+    function createGoalButton(goal) {
+      const btn = document.createElement('button');
+      btn.className = `w-full text-left px-3 py-2 text-sm rounded-lg flex items-center gap-2 ${current.target === goal.id ? 'bg-blue-50 text-blue-600 font-bold' : 'hover:bg-gray-100 text-gray-700'}`;
+      btn.innerHTML = `<span>🎯</span> <span class="truncate">${goal.title}</span>`;
+      btn.onclick = () => selectGoal(goal.id);
+      return btn;
     }
 
-    // Group tasks by goalId
-    const groups = {};
-    dueTasks.forEach(t => {
-      const key = t.goalId || 'standalone';
-      if (!groups[key]) groups[key] = [];
-      groups[key].push(t);
-    });
+    // --- メイン画面の描画 ---
+    function renderMain() {
+      const container = document.getElementById('view-container');
+      container.innerHTML = '';
 
-    // Render Standalone Tasks first
-    if (groups['standalone']) {
-      container.appendChild(createTaskGroupElement('単発タスク', groups['standalone'], todayStr));
-    }
-
-    // Render Goal Tasks
-    data.goals.forEach(g => {
-      if (groups[g.id]) {
-        container.appendChild(createTaskGroupElement(g.title, groups[g.id], todayStr));
+      if (current.tab === 'today' && !current.target) {
+        renderTodayView(container);
+      } else {
+        renderSplitCalendarView(container);
       }
-    });
-  }
+    }
 
-  function createTaskGroupElement(groupName, tasks, todayStr) {
-    const groupEl = document.createElement('div');
-    groupEl.className = 'task-group';
-    
-    const header = document.createElement('div');
-    header.className = 'task-group-header';
-    header.innerHTML = `<div style="width:0.6rem;height:0.6rem;border-radius:50%;background:var(--accent);"></div>${groupName}`;
-    groupEl.appendChild(header);
-
-    const list = document.createElement('div');
-    list.className = 'task-list';
-    
-    // Sort tasks by date (older first)
-    tasks.sort((a,b) => a.plannedDate.localeCompare(b.plannedDate)).forEach(t => {
-      list.appendChild(createTaskRow(t, todayStr));
-    });
-
-    groupEl.appendChild(list);
-    return groupEl;
-  }
-
-  function createTaskRow(task, todayStr) {
-    const item = document.createElement('div');
-    item.className = `task-item ${task.isCompleted ? 'completed' : ''}`;
-    
-    const isOverdue = !task.isCompleted && task.plannedDate < todayStr;
-    
-    item.innerHTML = `
-      <div class="task-checkbox" onclick="toggleTask('${task.id}')">
-        <svg class="icon" style="width:1rem;height:1rem;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-      </div>
-      <div class="task-title">${task.title}</div>
-      ${isOverdue ? `<div class="task-meta">持ち越し</div>` : ''}
-      <button class="delete-task-btn" onclick="deleteTask('${task.id}')" title="削除">
-        <svg class="icon"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-      </button>
-    `;
-    return item;
-  }
-
-  // 3. Calendar View
-  function changeMonth(delta) {
-    state.calMonth += delta;
-    if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
-    else if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
-    renderCalendar();
-  }
-
-  function renderCalendar() {
-    document.getElementById('calMonthDisplay').textContent = `${state.calYear}年 ${state.calMonth + 1}月`;
-    const grid = document.getElementById('calGrid');
-    grid.innerHTML = '';
-
-    const firstDay = new Date(state.calYear, state.calMonth, 1);
-    const lastDay = new Date(state.calYear, state.calMonth + 1, 0);
-    const startOffset = firstDay.getDay(); // 0(Sun) to 6(Sat)
-    const totalDays = lastDay.getDate();
-    const todayStr = getTodayStr();
-    const selectedStr = formatDate(state.selectedDate);
-
-    // Render cells
-    const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
-    for (let i = 0; i < totalCells; i++) {
-      const cellDate = new Date(state.calYear, state.calMonth, i - startOffset + 1);
-      const cellDateStr = formatDate(cellDate);
-      const isCurrentMonth = cellDate.getMonth() === state.calMonth;
-      const isToday = cellDateStr === todayStr;
-      const isSelected = cellDateStr === selectedStr;
+    // ① 今日のToDoビュー (未完了 & 今日以前のものを全表示)
+    function renderTodayView(container) {
+      const todayStr = getLocalYMD(new Date());
+      // 持ち越し判定: 未完了 かつ 予定日が今日以前
+      const dueTasks = db.tasks.filter(t => !t.isCompleted && t.plannedDate <= todayStr);
       
-      const cell = document.createElement('div');
-      cell.className = `cal-cell ${!isCurrentMonth ? 'other-month' : ''} ${isSelected ? 'selected' : ''}`;
-      cell.onclick = () => {
-        state.selectedDate = cellDate;
-        renderCalendar();
-        renderSidePanel();
-      };
-
-      const dateNum = document.createElement('div');
-      dateNum.className = `cal-cell-date ${isToday ? 'today' : ''}`;
-      dateNum.textContent = cellDate.getDate();
-      cell.appendChild(dateNum);
-
-      // Add task chips
-      const dayTasks = data.tasks.filter(t => t.plannedDate === cellDateStr);
-      // Limit to 3 chips visually to prevent cell bloat
-      dayTasks.slice(0, 3).forEach(t => {
-        const chip = document.createElement('div');
-        chip.className = `cal-chip ${t.isCompleted ? 'done' : ''}`;
-        chip.textContent = t.title;
-        cell.appendChild(chip);
-      });
-      
-      if(dayTasks.length > 3) {
-        const more = document.createElement('div');
-        more.style.fontSize = '0.7rem';
-        more.style.color = 'var(--text-muted)';
-        more.textContent = `+${dayTasks.length - 3}件`;
-        cell.appendChild(more);
-      }
-
-      grid.appendChild(cell);
-    }
-  }
-
-  // 4. Calendar Side Panel (Right)
-  function renderSidePanel() {
-    const dateStr = formatDate(state.selectedDate);
-    const weekdays = ['日','月','火','水','木','金','土'];
-    document.getElementById('sidePanelDate').textContent = `${state.selectedDate.getMonth()+1}月${state.selectedDate.getDate()}日(${weekdays[state.selectedDate.getDay()]})`;
-
-    const list = document.getElementById('sidePanelTaskList');
-    list.innerHTML = '';
-    
-    const dayTasks = data.tasks.filter(t => t.plannedDate === dateStr);
-    
-    if (dayTasks.length === 0) {
-      list.innerHTML = `<div class="empty-state">この日のタスクはありません</div>`;
-      return;
-    }
-
-    dayTasks.forEach(t => {
-      const goal = t.goalId ? data.goals.find(g => g.id === t.goalId) : null;
-      
-      const item = document.createElement('div');
-      item.className = `task-item ${t.isCompleted ? 'completed' : ''}`;
-      item.style.padding = '0.5rem 0';
-      
-      item.innerHTML = `
-        <div class="task-checkbox" style="width:1.25rem;height:1.25rem;" onclick="toggleTask('${t.id}')">
-          <svg class="icon" style="width:0.8rem;height:0.8rem;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-        </div>
-        <div style="flex:1; min-width:0;">
-          <div class="task-title" style="font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.title}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${goal ? goal.title : '単発タスク'}</div>
-        </div>
-        <button class="delete-task-btn" onclick="deleteTask('${t.id}')">
-          <svg class="icon"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-        </button>
-      `;
-      list.appendChild(item);
-    });
-  }
-
-  function updateGoalSelects() {
-    const folderSelect = document.getElementById('goalFolderSelect');
-    folderSelect.innerHTML = '<option value="">なし (未分類)</option>';
-    data.folders.forEach(f => {
-      folderSelect.innerHTML += `<option value="${f.id}">${f.name}</option>`;
-    });
-
-    const calSelect = document.getElementById('calGoalSelect');
-    calSelect.innerHTML = '<option value="">-- 単発タスク (目標なし) --</option>';
-    data.goals.forEach(g => {
-      calSelect.innerHTML += `<option value="${g.id}">${g.title}</option>`;
-    });
-  }
-
-
-  // --- Actions ---
-
-  // Tasks
-  function toggleTask(id) {
-    const t = data.tasks.find(x => x.id === id);
-    if (t) {
-      t.isCompleted = !t.isCompleted;
-      saveData();
-    }
-  }
-
-  function deleteTask(id) {
-    data.tasks = data.tasks.filter(x => x.id !== id);
-    saveData();
-  }
-
-  function addStandaloneTaskToday(e) {
-    e.preventDefault();
-    const input = document.getElementById('quickTaskInput');
-    const title = input.value.trim();
-    if(!title) return;
-    
-    data.tasks.push({
-      id: generateId(),
-      title: title,
-      goalId: null,
-      plannedDate: getTodayStr(),
-      isCompleted: false
-    });
-    
-    input.value = '';
-    saveData();
-  }
-
-  function addTaskToSelectedDate(e) {
-    e.preventDefault();
-    const title = document.getElementById('calTaskTitle').value.trim();
-    const goalId = document.getElementById('calGoalSelect').value || null;
-    if(!title) return;
-
-    data.tasks.push({
-      id: generateId(),
-      title: title,
-      goalId: goalId,
-      plannedDate: formatDate(state.selectedDate),
-      isCompleted: false
-    });
-
-    document.getElementById('calTaskTitle').value = '';
-    saveData();
-  }
-
-  // Folders & Goals
-  function saveFolder(e) {
-    e.preventDefault();
-    const name = document.getElementById('folderNameInput').value.trim();
-    if (name) {
-      data.folders.push({ id: generateId(), name: name, isExpanded: true });
-      closeModal('folderModal');
-      saveData();
-    }
-  }
-
-  function saveGoal(e) {
-    e.preventDefault();
-    const title = document.getElementById('goalNameInput').value.trim();
-    const folderId = document.getElementById('goalFolderSelect').value || null;
-    if (title) {
-      data.goals.push({ id: generateId(), title: title, folderId: folderId });
-      closeModal('goalModal');
-      saveData();
-    }
-  }
-
-  // --- Modals ---
-  function openModal(id) {
-    document.getElementById(id).classList.add('active');
-    // Reset inputs
-    const inputs = document.getElementById(id).querySelectorAll('input');
-    if(inputs.length > 0) { inputs[0].value = ''; inputs[0].focus(); }
-  }
-  
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('active');
-  }
-
-  // --- Backup / Restore ---
-  function exportData() {
-    const jsonString = JSON.stringify(data, null, 2);
-    const fileName = 'study_planner_backup.json';
-
-    if (navigator.share) {
-      const file = new File([jsonString], fileName, { type: 'application/json' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: '勉強計画バックアップ' })
-                 .catch(err => console.log('共有キャンセル', err));
+      if (dueTasks.length === 0) {
+        container.innerHTML = `<div class="text-center text-gray-400 mt-20">今日やるべきタスクはすべて完了しています 🎉</div>`;
         return;
       }
+
+      // 目標ごとにグループ化
+      const groups = {};
+      dueTasks.forEach(t => {
+        const key = t.goalId === 'single' ? '📌 単発タスク' : 
+                    (db.goals.find(g => g.id === t.goalId)?.title || '不明な目標');
+        if(!groups[key]) groups[key] = [];
+        groups[key].push(t);
+      });
+
+      const wrapper = document.createElement('div');
+      wrapper.className = "max-w-3xl mx-auto space-y-6";
+
+      for (const [goalName, tasks] of Object.entries(groups)) {
+        const section = document.createElement('div');
+        section.className = "bg-white p-4 rounded-xl shadow-sm border border-gray-100";
+        section.innerHTML = `<h3 class="font-bold text-gray-700 mb-3 border-b pb-2">${goalName}</h3>`;
+        
+        tasks.sort((a,b) => a.plannedDate.localeCompare(b.plannedDate)).forEach(task => {
+          const isOverdue = task.plannedDate < todayStr;
+          const taskEl = document.createElement('div');
+          taskEl.className = "flex items-center gap-3 py-2 border-b border-gray-50 last:border-0";
+          taskEl.innerHTML = `
+            <div onclick="toggleTask('${task.id}')" class="w-7 h-7 rounded-full border-2 border-gray-300 flex items-center justify-center cursor-pointer shrink-0"></div>
+            <div class="flex-1 text-[16px] ${isOverdue ? 'text-red-500 font-medium' : 'text-gray-800'}">
+              ${task.title}
+              ${isOverdue ? `<span class="text-xs ml-2 bg-red-100 px-2 py-1 rounded">⚠️ ${formatDate(task.plannedDate)}から持越</span>` : ''}
+            </div>
+            <button onclick="deleteTask('${task.id}')" class="text-gray-300 text-xl px-2 hover:text-red-400">×</button>
+          `;
+          section.appendChild(taskEl);
+        });
+        wrapper.appendChild(section);
+      }
+      container.appendChild(wrapper);
     }
 
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+    // ② カレンダー画面 (左：カレンダー、右：選択日のタスク)
+    function renderSplitCalendarView(container) {
+      const wrapper = document.createElement('div');
+      // iPadなど横幅がある時は左右分割、スマホでは縦並び
+      wrapper.className = "flex flex-col md:flex-row gap-4 h-full md:h-auto md:min-h-full max-w-6xl mx-auto";
 
-  function importData(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const importedData = JSON.parse(e.target.result);
-        if (confirm("現在のデータは上書きされます。復元しますか？")) {
-          data = importedData;
-          // Safeguard properties
-          if(!data.folders) data.folders = [];
-          if(!data.goals) data.goals = [];
-          if(!data.tasks) data.tasks = [];
-          saveData();
-          alert("復元が完了しました。");
-        }
-      } catch (err) {
-        alert("ファイルの読み込みに失敗しました。");
+      // --- 左パネル（カレンダーグリッド） ---
+      const leftPanel = document.createElement('div');
+      leftPanel.className = "flex-1 bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col";
+
+      const y = current.calendarDate.getFullYear();
+      const m = current.calendarDate.getMonth();
+      
+      leftPanel.innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+          <button onclick="shiftMonth(-1)" class="px-4 py-2 bg-gray-100 rounded-lg">◀</button>
+          <h3 class="font-bold text-lg">${y}年 ${m + 1}月</h3>
+          <button onclick="shiftMonth(1)" class="px-4 py-2 bg-gray-100 rounded-lg">▶</button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-gray-400 mb-2">
+          <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+        </div>
+      `;
+
+      const grid = document.createElement('div');
+      grid.className = "grid grid-cols-7 gap-1 flex-1 auto-rows-fr";
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayStr = getLocalYMD(new Date());
+      const selectedStr = getLocalYMD(current.selectedDate);
+
+      // 表示対象のタスクを絞り込み
+      let targetTasks = db.tasks;
+      if (current.target === 'single') targetTasks = targetTasks.filter(t => t.goalId === 'single');
+      else if (current.target) targetTasks = targetTasks.filter(t => t.goalId === current.target);
+
+      // カレンダーの空白埋め
+      for (let i = 0; i < firstDay; i++) {
+        grid.appendChild(document.createElement('div'));
       }
-    };
-    reader.readAsText(file);
-    event.target.value = ''; // Reset input
-  }
 
-  // Boot
-  window.onload = init;
-</script>
+      // 日付マス
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(y, m, d);
+        const dStr = getLocalYMD(dateObj);
+        const cellTasks = targetTasks.filter(t => t.plannedDate === dStr);
+        const allDone = cellTasks.length > 0 && cellTasks.every(t => t.isCompleted);
+        
+        const isSelected = dStr === selectedStr;
+        const isToday = dStr === todayStr;
+
+        const cell = document.createElement('div');
+        // マス目の基本スタイル
+        cell.className = `min-h-[60px] p-1 border rounded-lg cursor-pointer flex flex-col items-center
+          ${isSelected ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500' : 'border-gray-100 hover:bg-gray-50'}
+        `;
+        cell.onclick = () => {
+          current.selectedDate = dateObj;
+          renderAll();
+        };
+
+        // 日付数字
+        cell.innerHTML = `<span class="text-sm font-medium ${isToday ? 'bg-red-500 text-white w-6 h-6 rounded-full flex items-center justify-center' : ''}">${d}</span>`;
+        
+        // タスクインジケーター（点）
+        if (cellTasks.length > 0) {
+          const dots = document.createElement('div');
+          dots.className = "flex gap-0.5 mt-1 flex-wrap justify-center";
+          cellTasks.slice(0, 5).forEach(t => {
+            dots.innerHTML += `<div class="w-2 h-2 rounded-full ${t.isCompleted ? 'bg-gray-300' : 'bg-blue-500'}"></div>`;
+          });
+          if(cellTasks.length > 5) dots.innerHTML += `<span class="text-[10px] text-gray-400">+</span>`;
+          cell.appendChild(dots);
+        }
+
+        grid.appendChild(cell);
+      }
+      leftPanel.appendChild(grid);
+      wrapper.appendChild(leftPanel);
+
+      // --- 右パネル（選択した日付のタスク詳細） ---
+      const rightPanel = document.createElement('div');
+      rightPanel.className = "w-full md:w-80 bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col shrink-0 md:min-h-full";
+      
+      const selStr = getLocalYMD(current.selectedDate);
+      let dayTasks = targetTasks.filter(t => t.plannedDate === selStr);
+
+      rightPanel.innerHTML = `
+        <h3 class="font-bold text-gray-700 mb-4 pb-2 border-b">
+          ${current.selectedDate.getMonth()+1}月${current.selectedDate.getDate()}日のタスク
+        </h3>
+      `;
+
+      // タスクリスト
+      const listDiv = document.createElement('div');
+      listDiv.className = "flex-1 overflow-y-auto space-y-2 mb-4";
+      
+      if(dayTasks.length === 0) {
+        listDiv.innerHTML = `<p class="text-sm text-gray-400 text-center py-4">タスクはありません</p>`;
+      } else {
+        dayTasks.forEach(task => {
+          const item = document.createElement('div');
+          item.className = "flex items-start gap-2 bg-gray-50 p-2 rounded";
+          item.innerHTML = `
+            <div onclick="toggleTask('${task.id}')" class="w-6 h-6 mt-0.5 rounded-full border-2 ${task.isCompleted ? 'bg-blue-500 border-blue-500' : 'border-gray-300'} flex items-center justify-center cursor-pointer shrink-0">
+              ${task.isCompleted ? '<span class="text-white text-xs">✓</span>' : ''}
+            </div>
+            <div class="flex-1 text-sm ${task.isCompleted ? 'text-gray-400 line-through' : 'text-gray-800'}">
+              ${task.title}
+            </div>
+            <button onclick="deleteTask('${task.id}')" class="text-gray-300 hover:text-red-400 px-1">×</button>
+          `;
+          listDiv.appendChild(item);
+        });
+      }
+      rightPanel.appendChild(listDiv);
+
+      // タスク追加フォーム (右下固定)
+      const form = document.createElement('form');
+      form.className = "mt-auto border-t pt-4";
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const input = form.querySelector('input');
+        if(input.value.trim()){
+          // targetがnullの場合は「単発タスク」として登録する
+          addTask(input.value.trim(), current.target || 'single', selStr);
+          input.value = '';
+        }
+      };
+      form.innerHTML = `
+        <div class="flex gap-2">
+          <input type="text" placeholder="タスクを追加..." class="flex-1 bg-gray-100 rounded-lg px-3 py-2 text-[16px] outline-none focus:ring-2 ring-blue-200">
+          <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded-lg font-bold">＋</button>
+        </div>
+      `;
+      rightPanel.appendChild(form);
+      wrapper.appendChild(rightPanel);
+
+      container.appendChild(wrapper);
+    }
+
+    // --- データ操作 ---
+    function addFolder() {
+      const name = prompt("新しいフォルダ名:");
+      if (name && name.trim()) {
+        db.folders.push({ id: 'f_' + Date.now(), name: name.trim() });
+        save();
+      }
+    }
+
+    function addGoal(folderId) {
+      const name = prompt("新しい目標名 (例: 資格試験, 問題集など):");
+      if (name && name.trim()) {
+        const newGoal = { id: 'g_' + Date.now(), folderId: folderId, title: name.trim() };
+        db.goals.push(newGoal);
+        save();
+        selectGoal(newGoal.id); // 作成したら自動で選択
+      }
+    }
+
+    function addTask(title, goalId, dateStr) {
+      db.tasks.push({
+        id: 't_' + Date.now(),
+        goalId: goalId,
+        title: title,
+        plannedDate: dateStr,
+        isCompleted: false
+      });
+      save();
+    }
+
+    function toggleTask(taskId) {
+      const t = db.tasks.find(x => x.id === taskId);
+      if(t) {
+        t.isCompleted = !t.isCompleted;
+        save();
+      }
+    }
+
+    function deleteTask(taskId) {
+      db.tasks = db.tasks.filter(t => t.id !== taskId);
+      save();
+    }
+
+    function deleteCurrentGoal() {
+      if(!current.target || current.target === 'single') return;
+      if(confirm("この目標と関連するすべてのタスクを削除しますか？")) {
+        db.goals = db.goals.filter(g => g.id !== current.target);
+        db.tasks = db.tasks.filter(t => t.goalId !== current.target);
+        current.target = null;
+        current.tab = 'today';
+        save();
+      }
+    }
+
+    function shiftMonth(diff) {
+      current.calendarDate.setMonth(current.calendarDate.getMonth() + diff);
+      renderAll();
+    }
+
+    // --- ユーティリティ ---
+    function getLocalYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDate(ymdStr) {
+      const parts = ymdStr.split('-');
+      return `${parseInt(parts[1])}/${parseInt(parts[2])}`;
+    }
+
+    // --- バックアップと復元 ---
+    function exportData() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if(key.startsWith('sp_')) {
+          try { data[key] = JSON.parse(localStorage.getItem(key)); }
+          catch(e) { data[key] = localStorage.getItem(key); }
+        }
+      }
+      const jsonString = JSON.stringify(data, null, 2);
+      
+      if (navigator.share) {
+        const file = new File([jsonString], 'study_planner.json', { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'バックアップ' }).catch(e => {});
+          return;
+        }
+      }
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'study_planner.json';
+      a.click(); URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (confirm("現在のデータは上書きされます。復元しますか？")) {
+            for (const key in data) {
+              if(key.startsWith('sp_')) localStorage.setItem(key, JSON.stringify(data[key]));
+            }
+            alert("復元完了しました");
+            location.reload();
+          }
+        } catch (err) { alert("読み込み失敗"); }
+      };
+      reader.readAsText(file);
+    }
+
+    // 起動時の実行
+    init();
+  </script>
 </body>
 </html>
